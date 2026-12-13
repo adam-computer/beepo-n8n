@@ -1,0 +1,85 @@
+# Beepo for n8n
+
+[![npm](https://img.shields.io/npm/v/@getbeepo/n8n-nodes-beepo)](https://www.npmjs.com/package/@getbeepo/n8n-nodes-beepo)
+
+[Beepo](https://beepo.dev) turns events from your apps into cards on your phone, with buttons you can press and a chat you can reply in. This package adds two n8n nodes:
+
+- **Beepo**: send an event to your phone from any workflow, read recent events, button presses and replies, and name the chat.
+- **Beepo Trigger**: start a workflow when someone presses a button on a card, replies in the chat, or a new event arrives.
+
+Together they put a person in the loop: a workflow sends a card with **Approve** and **Reject** buttons, and the press carries the workflow on.
+
+[Installation](#installation) · [Credentials](#credentials) · [Operations](#operations) · [Trigger](#trigger) · [Examples](#example-workflows) · [Compatibility](#compatibility) · [Resources](#resources)
+
+## Installation
+
+**Self-hosted n8n:** Settings › Community Nodes › Install, then enter `@getbeepo/n8n-nodes-beepo`. See n8n's [community nodes installation guide](https://docs.n8n.io/integrations/community-nodes/installation/).
+
+**n8n Cloud:** search for "Beepo" in the nodes panel once the node is verified.
+
+## Credentials
+
+The nodes use a **Beepo source token**. Every source in Beepo posts into one chat.
+
+1. Install the Beepo app (iPhone, Android or [app.beepo.dev](https://app.beepo.dev)) and sign in.
+2. Open **Sources**, add a source and copy its token (`beepo_tk_…`).
+3. In n8n, create a **Beepo API** credential and paste the token. n8n checks it against `GET /v1/me`.
+
+The optional **Signing Secret** (`beepo_sk_…`, in the source's settings) lets the Beepo Trigger reject requests that Beepo didn't sign. Leave **API URL** as it is.
+
+## Operations
+
+| Resource | Operation | What it does |
+| --- | --- | --- |
+| Event | Send | Sends a card: title, message, data fields, up to 3 buttons, priority, topic, group, link, image |
+| Event | Get Many | The latest events in the source's chat |
+| Button Press | Get Many | The latest button presses on this source's events |
+| Reply | Get Many | The latest messages and replies in the source's chat |
+| Chat | Get | The source and the chat it posts to |
+| Chat | Update | Sets the chat's name, or its icon (emoji, preset or image URL) |
+
+Notes on **Send**:
+
+- **Data** fields show on the card. Values like `42` or `4.5` are sent as numbers, so Beepo's live counters can add them up. You can also pass a JSON object in **Data (JSON)**.
+- **Event Name** (like `order.paid`) is what muting and counters match on. **Group** folds related events into one card.
+- **Idempotency Key** makes retries safe: Beepo delivers an event with the same key once.
+- The node can be used as a tool by n8n's AI Agent, so an agent can message you.
+
+## Trigger
+
+Choose what starts the workflow:
+
+| Trigger On | Fires when | Output |
+| --- | --- | --- |
+| Button Pressed | Someone presses a button on an event from this source | `event_id`, `event`, `action_id`, `label`, `payload`, `user_name`, … |
+| Reply | Someone writes in the source's chat or replies to one of its events | `body`, `event_id`, `event_title`, `user_name`, `app_url`, … |
+| New Event | An event lands in the source's chat, from any source | `title`, `event`, `priority`, `data`, `app_url`, … |
+
+When the workflow is activated, the trigger registers its URL with Beepo (`POST /v1/hooks`), and removes it again when deactivated. While a Button Pressed trigger is active, buttons on that source's events need no URL. **Only Buttons With ID** limits the trigger to some buttons, like `approve, reject`.
+
+## Example workflows
+
+**New Stripe payment → phone.** Stripe Trigger → Beepo (Event › Send): Title `Payment of {{ $json.data.object.amount / 100 }} EUR`, Event Name `payment.succeeded`, Data `amount` = `{{ $json.data.object.amount / 100 }}`.
+
+**Approve before it happens.**
+
+1. Workflow A: … → Beepo (Event › Send) with buttons `approve` (Primary) and `reject` (Danger), and a payload like `{"refundId": "{{ $json.id }}"}`.
+2. Workflow B: Beepo Trigger (Button Pressed) → IF `{{ $json.action_id }}` is `approve` → issue the refund with `{{ $json.payload.refundId }}`.
+
+**Wait in the same workflow.** Put a Wait node (Resume: On Webhook Call, POST) after Beepo, and set the button's **URL** to `{{ $execution.resumeUrl }}`. The press resumes the execution, and the Wait node outputs the press.
+
+**Chat with your workflows.** Beepo Trigger (Reply) → AI Agent → Beepo (Event › Send) answers in the same chat.
+
+## Compatibility
+
+Built with `@n8n/node-cli` 1.5 and tested on n8n 2.x. No runtime dependencies.
+
+## Resources
+
+- [Beepo docs](https://docs.beepo.dev) and the [HTTP API](https://docs.beepo.dev/api)
+- [n8n community nodes](https://docs.n8n.io/integrations/#community-nodes)
+- Questions: [yo@beepo.dev](mailto:yo@beepo.dev) or an [issue](https://github.com/adam-computer/beepo-n8n/issues)
+
+## License
+
+[MIT](LICENSE)
