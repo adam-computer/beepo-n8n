@@ -1,0 +1,65 @@
+{
+  "name": "@getbeepo/n8n-nodes-beepo",
+  "version": "0.1.0",
+  "description": "n8n node for Beepo: push cards to your phone, and start workflows from button taps and replies",
+  "license": "MIT",
+  "homepage": "https://beepo.dev/integrations/n8n",
+  "keywords": [
+    "n8n-community-node-package",
+    "n8n",
+    "beepo",
+    "notifications",
+    "push",
+    "human-in-the-loop",
+    "approvals"
+  ],
+  "author": {
+    "name": "Beepo",
+    "email": "yo@beepo.dev",
+    "url": "https://beepo.dev"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/adam-computer/beepo-n8n.git"
+  },
+  "bugs": {
+    "url": "https://github.com/adam-computer/beepo-n8n/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "n8n-node build",
+    "build:watch": "tsc --watch",
+    "dev": "n8n-node dev",
+    "lint": "n8n-node lint",
+    "lint:fix": "n8n-node lint --fix",
+    "release": "n8n-node release",
+    "prepublishOnly": "n8n-node prerelease",
+    "test": "n8n-node build && node --test test/*.test.mjs"
+  },
+  "files": [
+    "dist"
+  ],
+  "n8n": {
+    "n8nNodesApiVersion": 1,
+    "strict": true,
+    "credentials": [
+      "dist/credentials/BeepoApi.credentials.js"
+    ],
+    "nodes": [
+      "dist/nodes/Beepo/Beepo.node.js",
+      "dist/nodes/BeepoTrigger/BeepoTrigger.node.js"
+    ]
+  },
+  "devDependencies": {
+    "@n8n/node-cli": "^1.5.5",
+    "eslint": "9.32.0",
+    "prettier": "3.6.2",
+    "release-it": "^21.1.0",
+    "typescript": "5.9.2"
+  },
+  "peerDependencies": {
+    "n8n-workflow": "*"
+  }
+}
