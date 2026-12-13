@@ -55,7 +55,7 @@ Choose what starts the workflow:
 | Reply | Someone writes in the source's chat or replies to one of its events | `body`, `event_id`, `event_title`, `user_name`, `app_url`, … |
 | New Event | An event lands in the source's chat, from any source | `title`, `event`, `priority`, `data`, `app_url`, … |
 
-When the workflow is activated, the trigger registers its URL with Beepo (`POST /v1/hooks`), and removes it again when deactivated. While a Button Pressed trigger is active, buttons on that source's events need no URL. **Only Buttons With ID** limits the trigger to some buttons, like `approve, reject`.
+When the workflow is activated, the trigger registers its URL with Beepo (`POST /v1/hooks`), and removes it again when deactivated. While a Button Pressed trigger is active, buttons on that source's events need no URL. Under **Options**, **Only Buttons With ID** limits the trigger to some buttons, like `approve, reject`.
 
 ## Example workflows
 

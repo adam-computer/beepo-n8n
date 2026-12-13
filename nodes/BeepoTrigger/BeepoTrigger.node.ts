@@ -81,14 +81,22 @@ export class BeepoTrigger implements INodeType {
 				default: 'action',
 			},
 			{
-				displayName: 'Only Buttons With ID',
-				name: 'buttonIds',
-				type: 'string',
-				default: '',
-				placeholder: 'approve, reject',
-				description:
-					'Comma-separated button IDs. Leave empty to start on any button. Other presses are acknowledged but ignored.',
+				displayName: 'Options',
+				name: 'options',
+				type: 'collection',
+				placeholder: 'Add Option',
+				default: {},
 				displayOptions: { show: { event: ['action'] } },
+				options: [
+					{
+						displayName: 'Only Buttons With ID',
+						name: 'buttonIds',
+						type: 'string',
+						default: '',
+						placeholder: 'approve, reject',
+						description: 'Comma-separated button IDs. Other presses are acknowledged but ignored.',
+					},
+				],
 			},
 			{
 				displayName:
@@ -168,7 +176,7 @@ export class BeepoTrigger implements INodeType {
 		const event = this.getNodeParameter('event') as string;
 
 		if (event === 'action') {
-			const filter = (this.getNodeParameter('buttonIds', '') as string)
+			const filter = String((this.getNodeParameter('options', {}) as IDataObject).buttonIds ?? '')
 				.split(',')
 				.map((s) => s.trim())
 				.filter(Boolean);
