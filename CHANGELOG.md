@@ -3,7 +3,7 @@
 ## 0.1.1
 
 - Beepo Trigger: Only Buttons With ID moved under Options (n8n scan warning).
-- CI and publish workflows use actions/checkout and actions/setup-node v5 (Node 24).
+- CI and publish workflows use actions/checkout and actions/setup-node v7.
 
 ## 0.1.0
 
