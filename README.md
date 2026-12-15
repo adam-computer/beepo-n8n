@@ -15,7 +15,7 @@ Together they put a person in the loop: a workflow sends a card with **Approve**
 
 **Self-hosted n8n:** Settings › Community Nodes › Install, then enter `@getbeepo/n8n-nodes-beepo`. See n8n's [community nodes installation guide](https://docs.n8n.io/integrations/community-nodes/installation/).
 
-**n8n Cloud:** search for "Beepo" in the nodes panel once the node is verified.
+**n8n Cloud:** the node is [verified by n8n](https://n8n.io/integrations/beepo/). Search for "Beepo" in the nodes panel and add it. If it doesn't show up, an owner or admin turns on Verified Community Nodes in the Admin Panel.
 
 ## Credentials
 
@@ -77,6 +77,7 @@ Built with `@n8n/node-cli` 1.5 and tested on n8n 2.x. No runtime dependencies.
 ## Resources
 
 - [Beepo docs](https://docs.beepo.dev) and the [HTTP API](https://docs.beepo.dev/api)
+- [Beepo on n8n.io](https://n8n.io/integrations/beepo/)
 - [n8n community nodes](https://docs.n8n.io/integrations/#community-nodes)
 - Questions: [yo@beepo.dev](mailto:yo@beepo.dev) or an [issue](https://github.com/adam-computer/beepo-n8n/issues)
 
