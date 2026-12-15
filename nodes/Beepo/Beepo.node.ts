@@ -275,6 +275,23 @@ export class Beepo implements INodeType {
 						description: 'A version or commit, up to 32 characters',
 					},
 					{
+						displayName: 'Repeat Every (Minutes)',
+						name: 'repeatEvery',
+						type: 'number',
+						typeOptions: { minValue: 1, maxValue: 1440 },
+						default: 10,
+						description:
+							'High priority only. Push again every this many minutes until someone presses a button, claims, replies or opens the chat.',
+					},
+					{
+						displayName: 'Repeat Times',
+						name: 'repeatMax',
+						type: 'number',
+						typeOptions: { minValue: 1, maxValue: 10 },
+						default: 3,
+						description: 'High priority only. How many more pushes at most, with Repeat Every set.',
+					},
+					{
 						displayName: 'Topic',
 						name: 'topic',
 						type: 'string',
@@ -464,6 +481,17 @@ async function sendEvent(this: IExecuteFunctions, i: number): Promise<IDataObjec
 		'release',
 	]) {
 		if (extra[key] !== undefined && extra[key] !== '') body[key] = extra[key];
+	}
+	if (extra.repeatEvery !== undefined && extra.repeatEvery !== '') {
+		if (body.priority !== 'high') {
+			throw new NodeOperationError(this.getNode(), 'Repeat Every needs Priority set to High', {
+				itemIndex: i,
+			});
+		}
+		body.repeat = {
+			every: `${Number(extra.repeatEvery)}m`,
+			...(extra.repeatMax !== undefined && extra.repeatMax !== '' ? { max: Number(extra.repeatMax) } : {}),
+		};
 	}
 
 	const data: IDataObject = { ...parseJsonParameter(extra.dataJson, 'Data (JSON)') };
