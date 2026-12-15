@@ -45,6 +45,10 @@
 #
 # ─── RELEASE PROCESS ───────────────────────────────────────────────────────────
 #
+# Releases are STAGED, not published: after this workflow runs, approve the
+# version on npmjs.com (Staged Packages tab, Approve, 2FA) or with
+# `npm stage approve <stage-id>`. Only then does it go public.
+#
 # Run the following command locally to start an interactive release:
 #
 #   npm run release
@@ -60,6 +64,9 @@ on:
       # Matches 0.1.0, 1.2.3, 2.0.0-rc.1, etc.
       # See "TAG CONVENTION" above if you prefer tags with a "v" prefix.
       - '*.*.*'
+  # Stage the version in package.json from a branch without a new tag
+  # (gh workflow run publish.yml --ref main).
+  workflow_dispatch:
 
 jobs:
   publish:
@@ -84,16 +91,20 @@ jobs:
       - name: Install dependencies
         run: 'npm ci'
 
-      - name: Release
-        # Publishes to npm with a provenance attestation (requires id-token: write above).
-        # Lint and build run automatically as part of the release process.
-        #
-        # Option A (OIDC): leave NPM_TOKEN unset — the token step is skipped and
-        #   npm uses the OIDC exchange instead.
-        # Option B (token): set NPM_TOKEN in repo secrets — it is written to
-        #   .npmrc here before publishing.
+      - name: Lint and build
         run: |
-          [ -n "$NPM_TOKEN" ] && npm config set //registry.npmjs.org/:_authToken "$NPM_TOKEN"
-          npm run release
+          npm run lint
+          npm run build
+
+      - name: Stage on npm
+        # Staged publishing: the release waits on npmjs.com (Staged Packages tab) until a
+        # maintainer approves it with 2FA, or `npm stage approve <stage-id>`. The trusted
+        # publisher on npmjs.com only allows `npm stage publish`, so a direct publish is refused.
+        # Needs npm 11.15.0 or later (and Node 22.14 or later). OIDC, no NPM_TOKEN.
+        run: |
+          npm install -g npm@latest
+          npm --version
+          npm stage publish --provenance --access public
         env:
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+          # Lets n8n's prepublishOnly guard (n8n-node prerelease) pass, as `npm run release` does.
+          RELEASE_MODE: 'true'
