@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.0
+
+- Event › Send: **Repeat Every (Minutes)** and **Repeat Times** under Additional Fields. A high-priority card pushes again until someone presses a button, claims, replies or opens the chat.
+
 ## 0.1.1
 
 - Beepo Trigger: Only Buttons With ID moved under Options (n8n scan warning).
