@@ -2,6 +2,8 @@
 
 ## 0.2.0
 
+- Releases are staged on npm and go public after a maintainer approves them (npm staged publishing).
+
 - Event › Send: **Repeat Every (Minutes)** and **Repeat Times** under Additional Fields. A high-priority card pushes again until someone presses a button, claims, replies or opens the chat.
 
 ## 0.1.1
