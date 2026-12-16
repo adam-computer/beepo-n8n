@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Event › Send: **Status** under Additional Fields (Success, Warning, Error, Info) colors the card, separate from Priority. A success sent with an alert's Group shows the group as resolved.
+
 ## 0.2.0
 
 - Releases are staged on npm and go public after a maintainer approves them (npm staged publishing).
