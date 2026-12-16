@@ -292,6 +292,20 @@ export class Beepo implements INodeType {
 						description: 'High priority only. How many more pushes at most, with Repeat Every set.',
 					},
 					{
+						displayName: 'Status',
+						name: 'status',
+						type: 'options',
+						options: [
+							{ name: 'Success', value: 'success', description: 'Green, like a resolved incident or a finished run' },
+							{ name: 'Warning', value: 'warning', description: 'Amber' },
+							{ name: 'Error', value: 'error', description: 'Red' },
+							{ name: 'Info', value: 'info', description: 'Blue' },
+						],
+						default: 'success',
+						description:
+							"The card's color, separate from Priority. A success without a priority arrives quietly; with the same Group as an alert it shows the group as resolved.",
+					},
+					{
 						displayName: 'Topic',
 						name: 'topic',
 						type: 'string',
@@ -473,6 +487,7 @@ async function sendEvent(this: IExecuteFunctions, i: number): Promise<IDataObjec
 		'event',
 		'message',
 		'priority',
+		'status',
 		'topic',
 		'group',
 		'url',
