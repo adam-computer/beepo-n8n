@@ -1,0 +1,306 @@
+{
+	"name": "Beepo: approve an AI agent's action from your phone",
+	"nodes": [
+		{
+			"parameters": {
+				"content": "## Approve before the agent acts\n\nAn AI agent drafts something (here: a reply to a customer). Beepo pushes it to your phone with **Approve** and **Reject**. The workflow waits on the tap and carries on in the same execution: Approve runs the action, Reject or no answer in 24 hours stops it. The card turns green or gets a note on who decided.\n\nThe buttons send the tap to this execution's resume URL (`$execution.resumeUrl`), so no Beepo Trigger is needed.\n\n### Set up\n1. Add an **OpenAI** credential to the chat model (or swap in any chat model).\n2. Add your **Beepo API** credential to the three Beepo nodes.\n3. Replace **Send the reply** with the real action (Gmail, Slack, an HTTP call…).\n4. Swap the manual trigger for your real one (new email, form, chat…).\n\nYour n8n must be reachable from the internet for the tap to arrive (n8n Cloud is).",
+				"height": 520,
+				"width": 460
+			},
+			"id": "d2a663ef-c099-59fe-9e89-abeae5419c13",
+			"name": "About",
+			"type": "n8n-nodes-base.stickyNote",
+			"typeVersion": 1,
+			"position": [-560, -240]
+		},
+		{
+			"parameters": {},
+			"id": "7a8fd65e-a944-59d0-a048-dc8f8420c547",
+			"name": "When clicking ‘Execute workflow’",
+			"type": "n8n-nodes-base.manualTrigger",
+			"typeVersion": 1,
+			"position": [0, 0]
+		},
+		{
+			"parameters": {
+				"assignments": {
+					"assignments": [
+						{
+							"id": "68a40cc5-69e8-5062-85f4-8b2c5627132c",
+							"name": "from",
+							"value": "sam@example.com",
+							"type": "string"
+						},
+						{
+							"id": "116a098d-f788-5b8e-b52b-d42d758b1652",
+							"name": "email",
+							"value": "Hi! My order #1042 arrived damaged. Can I get a refund or a new one?",
+							"type": "string"
+						}
+					]
+				},
+				"options": {}
+			},
+			"id": "1a97d7e6-a468-5daf-b5d6-10d1cb85670b",
+			"name": "Customer email",
+			"type": "n8n-nodes-base.set",
+			"typeVersion": 3.4,
+			"position": [220, 0]
+		},
+		{
+			"parameters": {
+				"promptType": "define",
+				"text": "=Write a short, friendly reply to this customer email. Offer a replacement or a refund. Return only the reply text.\n\nFrom: {{ $json.from }}\n\n{{ $json.email }}",
+				"options": {}
+			},
+			"id": "e648eb94-e92d-50c9-bc97-d681c9280f7e",
+			"name": "AI Agent",
+			"type": "@n8n/n8n-nodes-langchain.agent",
+			"typeVersion": 2.2,
+			"position": [440, 0]
+		},
+		{
+			"parameters": {
+				"model": {
+					"__rl": true,
+					"value": "gpt-4.1-mini",
+					"mode": "list",
+					"cachedResultName": "gpt-4.1-mini"
+				},
+				"options": {}
+			},
+			"id": "3127a85e-1e1e-51a0-b438-21b7fc772f09",
+			"name": "OpenAI Chat Model",
+			"type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+			"typeVersion": 1.2,
+			"position": [440, 220]
+		},
+		{
+			"parameters": {
+				"title": "=Send this reply to {{ $('Customer email').first().json.from }}?",
+				"buttons": {
+					"button": [
+						{
+							"label": "Approve",
+							"id": "approve",
+							"style": "primary",
+							"url": "={{ $execution.resumeUrl }}"
+						},
+						{
+							"label": "Reject",
+							"id": "reject",
+							"style": "danger",
+							"url": "={{ $execution.resumeUrl }}"
+						}
+					]
+				},
+				"additionalFields": {
+					"event": "ai.approval",
+					"message": "={{ $json.output }}",
+					"priority": "high",
+					"status": "info",
+					"topic": "approvals",
+					"group": "=approval-{{ $execution.id }}"
+				}
+			},
+			"id": "8c23af58-091d-5858-adb8-9ff52142998d",
+			"name": "Ask for approval",
+			"type": "@getbeepo/n8n-nodes-beepo.beepo",
+			"typeVersion": 1,
+			"position": [700, 0]
+		},
+		{
+			"parameters": {
+				"resume": "webhook",
+				"httpMethod": "POST",
+				"limitWait": true,
+				"resumeAmount": 24,
+				"resumeUnit": "hours",
+				"options": {}
+			},
+			"id": "71cdc449-f8ad-5b1e-b4f3-240d09ce176f",
+			"name": "Wait for the tap",
+			"type": "n8n-nodes-base.wait",
+			"typeVersion": 1.1,
+			"position": [920, 0],
+			"webhookId": "132418fd-c488-50fe-9183-1e3242b58be7"
+		},
+		{
+			"parameters": {
+				"conditions": {
+					"options": {
+						"caseSensitive": true,
+						"leftValue": "",
+						"typeValidation": "strict",
+						"version": 2
+					},
+					"conditions": [
+						{
+							"id": "5521eb4a-5851-522d-b99f-f319065204de",
+							"leftValue": "={{ $json.body?.action_id ?? '' }}",
+							"operator": {
+								"type": "string",
+								"operation": "equals"
+							},
+							"rightValue": "approve"
+						}
+					],
+					"combinator": "and"
+				},
+				"options": {}
+			},
+			"id": "9950f2d5-e593-586e-8df5-b8001431abcc",
+			"name": "Approved?",
+			"type": "n8n-nodes-base.if",
+			"typeVersion": 2.2,
+			"position": [1140, 0]
+		},
+		{
+			"parameters": {},
+			"id": "ca636d8e-0e96-540a-89ca-13736c023cf3",
+			"name": "Send the reply (replace me)",
+			"type": "n8n-nodes-base.noOp",
+			"typeVersion": 1,
+			"position": [1380, -100]
+		},
+		{
+			"parameters": {
+				"title": "=Approved by {{ $('Wait for the tap').first().json.body.user_name }}",
+				"additionalFields": {
+					"event": "ai.approval.done",
+					"message": "The reply is on its way.",
+					"status": "success",
+					"topic": "approvals",
+					"group": "=approval-{{ $execution.id }}"
+				}
+			},
+			"id": "fc81e138-d286-5feb-aa5a-384ff80f7e54",
+			"name": "Mark approved",
+			"type": "@getbeepo/n8n-nodes-beepo.beepo",
+			"typeVersion": 1,
+			"position": [1600, -100]
+		},
+		{
+			"parameters": {
+				"title": "={{ $json.body ? 'Rejected by ' + $json.body.user_name : 'No answer in 24 hours' }}",
+				"additionalFields": {
+					"event": "ai.approval.done",
+					"message": "Nothing was sent.",
+					"status": "info",
+					"topic": "approvals",
+					"group": "=approval-{{ $execution.id }}"
+				}
+			},
+			"id": "57c134d1-1ad1-5eb8-9245-4709b4c9ac2d",
+			"name": "Mark rejected",
+			"type": "@getbeepo/n8n-nodes-beepo.beepo",
+			"typeVersion": 1,
+			"position": [1380, 100]
+		}
+	],
+	"connections": {
+		"OpenAI Chat Model": {
+			"ai_languageModel": [
+				[
+					{
+						"node": "AI Agent",
+						"type": "ai_languageModel",
+						"index": 0
+					}
+				]
+			]
+		},
+		"When clicking ‘Execute workflow’": {
+			"main": [
+				[
+					{
+						"node": "Customer email",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Customer email": {
+			"main": [
+				[
+					{
+						"node": "AI Agent",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"AI Agent": {
+			"main": [
+				[
+					{
+						"node": "Ask for approval",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Ask for approval": {
+			"main": [
+				[
+					{
+						"node": "Wait for the tap",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Wait for the tap": {
+			"main": [
+				[
+					{
+						"node": "Approved?",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Approved?": {
+			"main": [
+				[
+					{
+						"node": "Send the reply (replace me)",
+						"type": "main",
+						"index": 0
+					}
+				],
+				[
+					{
+						"node": "Mark rejected",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Send the reply (replace me)": {
+			"main": [
+				[
+					{
+						"node": "Mark approved",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		}
+	},
+	"pinData": {},
+	"settings": {
+		"executionOrder": "v1"
+	},
+	"meta": {
+		"templateCredsSetupCompleted": false
+	},
+	"tags": []
+}

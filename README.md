@@ -59,6 +59,8 @@ When the workflow is activated, the trigger registers its URL with Beepo (`POST 
 
 ## Example workflows
 
+Importable templates are in [templates/](templates/README.md): workflow failure alerts with Retry, recovery follow-ups, an uptime check, AI agent approvals and a daily failure digest.
+
 **New Stripe payment → phone.** Stripe Trigger → Beepo (Event › Send): Title `Payment of {{ $json.data.object.amount / 100 }} EUR`, Event Name `payment.succeeded`, Data `amount` = `{{ $json.data.object.amount / 100 }}`.
 
 **Approve before it happens.**

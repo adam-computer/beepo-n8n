@@ -1,0 +1,297 @@
+{
+	"name": "Beepo: uptime check with phone alerts",
+	"nodes": [
+		{
+			"parameters": {
+				"content": "## Uptime check on your phone\n\nChecks a URL every minute. After **2 failed checks in a row** Beepo pushes a high priority card that repeats every 10 minutes (3 times at most) until someone opens the chat, replies or claims it. When the site answers again, a green card in the same group marks it resolved.\n\nA check fails on a timeout, a network error or an HTTP status of 400 or more.\n\n### Set up\n1. Add your **Beepo API** credential to both Beepo nodes.\n2. Set *url*, *name*, *failures_before_alert* and *repeat_minutes* in **Settings**.\n3. Activate the workflow. The up/down state is kept between production runs only, so manual test runs always start fresh.\n\nFor more sites, duplicate the workflow, or put several URLs in Settings and loop.",
+				"height": 460,
+				"width": 460
+			},
+			"id": "07aedaff-fc6d-5f2d-9f38-5b4112aceae5",
+			"name": "About",
+			"type": "n8n-nodes-base.stickyNote",
+			"typeVersion": 1,
+			"position": [-560, -200]
+		},
+		{
+			"parameters": {
+				"rule": {
+					"interval": [
+						{
+							"field": "minutes",
+							"minutesInterval": 1
+						}
+					]
+				}
+			},
+			"id": "f8e58ca6-f7b9-5244-a074-77a2ce9248c8",
+			"name": "Every minute",
+			"type": "n8n-nodes-base.scheduleTrigger",
+			"typeVersion": 1.2,
+			"position": [0, 0]
+		},
+		{
+			"parameters": {
+				"assignments": {
+					"assignments": [
+						{
+							"id": "1a15ff2a-20e6-52e8-8579-5b575506f79a",
+							"name": "url",
+							"value": "https://example.com",
+							"type": "string"
+						},
+						{
+							"id": "aebba3c4-5958-57d4-abd3-72f48de34cd8",
+							"name": "name",
+							"value": "example.com",
+							"type": "string"
+						},
+						{
+							"id": "4e31e440-d11a-52d7-89ae-ab26452aa664",
+							"name": "failures_before_alert",
+							"value": 2,
+							"type": "number"
+						},
+						{
+							"id": "0df4775a-20f1-5b2a-976c-4a7c0fc25ded",
+							"name": "repeat_minutes",
+							"value": 10,
+							"type": "number"
+						}
+					]
+				},
+				"options": {}
+			},
+			"id": "0af402d3-0cc0-5be5-803f-e3ec8a544661",
+			"name": "Settings",
+			"type": "n8n-nodes-base.set",
+			"typeVersion": 3.4,
+			"position": [220, 0]
+		},
+		{
+			"parameters": {
+				"url": "={{ $json.url }}",
+				"options": {
+					"response": {
+						"response": {
+							"fullResponse": true,
+							"neverError": true,
+							"responseFormat": "text"
+						}
+					},
+					"timeout": 10000
+				}
+			},
+			"id": "054ab69d-8b9f-555c-87f1-5ac19054139a",
+			"name": "Check the URL",
+			"type": "n8n-nodes-base.httpRequest",
+			"typeVersion": 4.2,
+			"position": [440, 0],
+			"onError": "continueRegularOutput"
+		},
+		{
+			"parameters": {
+				"jsCode": "// Counts failures in a row in the workflow's static data, and says when the state changes.\nconst settings = $('Settings').first().json;\nconst result = $input.first().json;\nconst store = $getWorkflowStaticData('global');\nconst site = (store[settings.url] ??= { failures: 0, down: false });\n\nconst code = typeof result.statusCode === 'number' ? result.statusCode : null;\nconst ok = !result.error && code !== null && code < 400;\nconst reason = result.error ? String(result.error.message ?? result.error) : `HTTP ${code}`;\nconst base = { name: settings.name, url: settings.url, status_code: code ?? 0, reason };\n\nif (ok) {\n  const wasDown = site.down;\n  const since = site.since;\n  Object.assign(site, { failures: 0, down: false, since: null });\n  if (!wasDown) return [];\n  return [{ json: { ...base, state: 'up', down_minutes: Math.max(1, Math.round((Date.now() - since) / 60000)) } }];\n}\n\nsite.failures += 1;\nif (site.failures === 1) site.since = Date.now();\nif (site.down || site.failures < Number(settings.failures_before_alert || 2)) return [];\nsite.down = true;\nreturn [{ json: { ...base, state: 'down', failures: site.failures, since: site.since } }];"
+			},
+			"id": "d554b48e-9458-58e5-b7d6-41ba8d06944e",
+			"name": "Up or down?",
+			"type": "n8n-nodes-base.code",
+			"typeVersion": 2,
+			"position": [660, 0]
+		},
+		{
+			"parameters": {
+				"rules": {
+					"values": [
+						{
+							"conditions": {
+								"options": {
+									"caseSensitive": true,
+									"leftValue": "",
+									"typeValidation": "strict",
+									"version": 2
+								},
+								"conditions": [
+									{
+										"id": "d4c03973-bc5b-594e-98e7-2337cabcffc0",
+										"leftValue": "={{ $json.state }}",
+										"operator": {
+											"type": "string",
+											"operation": "equals"
+										},
+										"rightValue": "down"
+									}
+								],
+								"combinator": "and"
+							},
+							"renameOutput": true,
+							"outputKey": "down"
+						},
+						{
+							"conditions": {
+								"options": {
+									"caseSensitive": true,
+									"leftValue": "",
+									"typeValidation": "strict",
+									"version": 2
+								},
+								"conditions": [
+									{
+										"id": "8653c802-6ea2-5058-bd07-db53e46d44e6",
+										"leftValue": "={{ $json.state }}",
+										"operator": {
+											"type": "string",
+											"operation": "equals"
+										},
+										"rightValue": "up"
+									}
+								],
+								"combinator": "and"
+							},
+							"renameOutput": true,
+							"outputKey": "up"
+						}
+					]
+				},
+				"options": {}
+			},
+			"id": "2e0f1403-907a-59ae-adc3-9b923ab5ec79",
+			"name": "Down or back up",
+			"type": "n8n-nodes-base.switch",
+			"typeVersion": 3.2,
+			"position": [880, 0]
+		},
+		{
+			"parameters": {
+				"title": "={{ $json.name }} is down",
+				"dataFields": {
+					"field": [
+						{
+							"name": "status_code",
+							"value": "={{ $json.status_code }}"
+						},
+						{
+							"name": "failures",
+							"value": "={{ $json.failures }}"
+						}
+					]
+				},
+				"additionalFields": {
+					"event": "uptime.down",
+					"message": "={{ $json.url }} failed {{ $json.failures }} checks in a row: {{ $json.reason }}",
+					"priority": "high",
+					"status": "error",
+					"repeatEvery": "={{ $('Settings').first().json.repeat_minutes }}",
+					"repeatMax": 3,
+					"topic": "uptime",
+					"group": "=uptime-{{ $json.name }}",
+					"url": "={{ $json.url.startsWith('https://') ? $json.url : '' }}",
+					"idempotencyKey": "=uptime-down-{{ $json.url }}-{{ $json.since }}"
+				}
+			},
+			"id": "0f8d320f-55f1-5fd4-ad11-7c523ef0da28",
+			"name": "Site is down",
+			"type": "@getbeepo/n8n-nodes-beepo.beepo",
+			"typeVersion": 1,
+			"position": [1120, -100]
+		},
+		{
+			"parameters": {
+				"title": "={{ $json.name }} is back up",
+				"dataFields": {
+					"field": [
+						{
+							"name": "down_minutes",
+							"value": "={{ $json.down_minutes }}"
+						}
+					]
+				},
+				"additionalFields": {
+					"event": "uptime.up",
+					"message": "=Down for about {{ $json.down_minutes }} min.",
+					"status": "success",
+					"topic": "uptime",
+					"group": "=uptime-{{ $json.name }}",
+					"url": "={{ $json.url.startsWith('https://') ? $json.url : '' }}"
+				}
+			},
+			"id": "d5010956-43fb-534c-8fef-39122b86b83e",
+			"name": "Site is back up",
+			"type": "@getbeepo/n8n-nodes-beepo.beepo",
+			"typeVersion": 1,
+			"position": [1120, 100]
+		}
+	],
+	"connections": {
+		"Every minute": {
+			"main": [
+				[
+					{
+						"node": "Settings",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Settings": {
+			"main": [
+				[
+					{
+						"node": "Check the URL",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Check the URL": {
+			"main": [
+				[
+					{
+						"node": "Up or down?",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Up or down?": {
+			"main": [
+				[
+					{
+						"node": "Down or back up",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Down or back up": {
+			"main": [
+				[
+					{
+						"node": "Site is down",
+						"type": "main",
+						"index": 0
+					}
+				],
+				[
+					{
+						"node": "Site is back up",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		}
+	},
+	"pinData": {},
+	"settings": {
+		"executionOrder": "v1"
+	},
+	"meta": {
+		"templateCredsSetupCompleted": false
+	},
+	"tags": []
+}
