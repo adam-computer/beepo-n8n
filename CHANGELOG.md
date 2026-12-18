@@ -1,8 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.3.0
 
 - Event › Send: **Status** under Additional Fields (Success, Warning, Error, Info) colors the card, separate from Priority. A success sent with an alert's Group shows the group as resolved.
+- Workflow templates in `templates/` (not part of the npm package): failure alert with Retry, recovery follow-up, uptime check, AI agent approval, daily failure digest.
 
 ## 0.2.0
 
