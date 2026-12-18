@@ -26,7 +26,7 @@ Every template needs a **Beepo API** credential (a source token from the Beepo a
 
 ## Tested
 
-Each template was imported into n8n 2.49.9 and run against a mock of the Beepo API:
+1, 2, 3 and 5 were run end to end against the real Beepo API in n8n 3.5.6 (Docker, public https tunnel), with Retry and I'm on it pressed in the Beepo web app: all passed. That run found one bug (a second digest on the same day failed on Beepo's duplicate idempotency-key answer), fixed in the node. Each template was also run in n8n 2.49.9 against a mock of the Beepo API:
 
 - 1: a failing workflow sends the card (with and without Retry); a Retry press reruns it through the n8n API and posts _Retry worked_ (green) or _Retried_ (when it failed again, which also sends a new failure card); a bad execution ID posts _Couldn't retry_; **I'm on it** presses are acknowledged and ignored by the trigger.
 - 2: a success with no open failure sends nothing; after a failure it sends the green card once.

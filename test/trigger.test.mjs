@@ -9,7 +9,8 @@ const { coerceValue, parseJsonParameter } = require('../dist/nodes/Beepo/Generic
 
 const secret = 'beepo_sk_test';
 const body = JSON.stringify({ action_id: 'approve', payload: { id: 1 } });
-const sign = (t, b = body) => `t=${t},v1=${createHmac('sha256', secret).update(`${t}.${b}`).digest('hex')}`;
+const sign = (t, b = body) =>
+	`t=${t},v1=${createHmac('sha256', secret).update(`${t}.${b}`).digest('hex')}`;
 
 test('accepts a fresh, correct signature', () => {
 	const now = 1_800_000_000;

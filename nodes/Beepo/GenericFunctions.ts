@@ -37,8 +37,36 @@ export async function beepoApiRequest(
 			options,
 		)) as IDataObject;
 	} catch (error) {
+		// A repeat of an Idempotency-Key is not a failure: Beepo answers 409 with the first event's id.
+		const duplicate = duplicateOf(error);
+		if (duplicate) return duplicate;
 		throw new NodeApiError(this.getNode(), error as JsonObject);
 	}
+}
+
+/** The body of a 409 "duplicate idempotency key" answer, or undefined for any other error. */
+export function duplicateOf(error: unknown): IDataObject | undefined {
+	type Failure = {
+		httpCode?: string;
+		status?: number;
+		response?: { status?: number; data?: unknown; body?: unknown };
+		cause?: Failure;
+	};
+	// httpRequestWithAuthentication wraps the HTTP error in a NodeApiError: the response is on its cause.
+	const e = error as Failure;
+	const response = e?.response ?? e?.cause?.response;
+	const status = Number(response?.status ?? e?.httpCode ?? e?.status);
+	let data = response?.data ?? response?.body;
+	if (typeof data === 'string') {
+		try {
+			data = JSON.parse(data) as unknown;
+		} catch {
+			return undefined;
+		}
+	}
+	if (status !== 409 || !data || typeof data !== 'object') return undefined;
+	const body = data as IDataObject;
+	return body.duplicate === true ? { ...body, duplicate: true } : undefined;
 }
 
 /** Turns "42", "4.5" and "true" into numbers and booleans, so counters can add them up. */
