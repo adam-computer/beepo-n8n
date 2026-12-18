@@ -3,7 +3,7 @@
 	"nodes": [
 		{
 			"parameters": {
-				"content": "## Approve before the agent acts\n\nAn AI agent drafts something (here: a reply to a customer). Beepo pushes it to your phone with **Approve** and **Reject**. The workflow waits on the tap and carries on in the same execution: Approve runs the action, Reject or no answer in 24 hours stops it. The card turns green or gets a note on who decided.\n\nThe buttons send the tap to this execution's resume URL (`$execution.resumeUrl`), so no Beepo Trigger is needed.\n\n### Set up\n1. Add an **OpenAI** credential to the chat model (or swap in any chat model).\n2. Add your **Beepo API** credential to the three Beepo nodes.\n3. Replace **Send the reply** with the real action (Gmail, Slack, an HTTP call…).\n4. Swap the manual trigger for your real one (new email, form, chat…).\n\nYour n8n must be reachable from the internet for the tap to arrive (n8n Cloud is).",
+				"content": "## Approve before the agent acts\n\nAn AI agent drafts something (here: a reply to a customer). Beepo's **Send and Wait** pushes it to your phone with **Approve** and **Reject** and pauses the workflow. The first tap carries on in the same execution: Approve runs the action, Reject or no answer in 24 hours stops it. Later taps, and taps after 24 hours, are refused on the phone.\n\nNeeds Beepo node 0.4.0 or later.\n\n### Set up\n1. Add an **OpenAI** credential to the chat model (or swap in any chat model).\n2. Add your **Beepo API** credential to the three Beepo nodes.\n3. Replace **Send the reply** with the real action (Gmail, Slack, an HTTP call…).\n4. Swap the manual trigger for your real one (new email, form, chat…).\n\nYour n8n must be reachable over https for the tap to arrive (n8n Cloud is).\n\nTo gate an AI Agent's own tools instead, Beepo also shows up as a human review step you can put in front of them.",
 				"height": 520,
 				"width": 460
 			},
@@ -77,53 +77,36 @@
 		},
 		{
 			"parameters": {
+				"operation": "sendAndWait",
 				"title": "=Send this reply to {{ $('Customer email').first().json.from }}?",
-				"buttons": {
+				"message": "={{ $json.output }}",
+				"approvalButtons": {
 					"button": [
 						{
-							"label": "Approve",
 							"id": "approve",
+							"label": "Approve",
 							"style": "primary",
-							"url": "={{ $execution.resumeUrl }}"
+							"confirm": false
 						},
 						{
-							"label": "Reject",
 							"id": "reject",
+							"label": "Reject",
 							"style": "danger",
-							"url": "={{ $execution.resumeUrl }}"
+							"confirm": false
 						}
 					]
 				},
-				"additionalFields": {
-					"event": "ai.approval",
-					"message": "={{ $json.output }}",
-					"priority": "high",
-					"status": "info",
-					"topic": "approvals",
-					"group": "=approval-{{ $execution.id }}"
+				"waitOptions": {
+					"group": "=approval-{{ $execution.id }}",
+					"limitWaitMinutes": 1440
 				}
 			},
 			"id": "8c23af58-091d-5858-adb8-9ff52142998d",
 			"name": "Ask for approval",
 			"type": "@getbeepo/n8n-nodes-beepo.beepo",
 			"typeVersion": 1,
-			"position": [700, 0]
-		},
-		{
-			"parameters": {
-				"resume": "webhook",
-				"httpMethod": "POST",
-				"limitWait": true,
-				"resumeAmount": 24,
-				"resumeUnit": "hours",
-				"options": {}
-			},
-			"id": "71cdc449-f8ad-5b1e-b4f3-240d09ce176f",
-			"name": "Wait for the tap",
-			"type": "n8n-nodes-base.wait",
-			"typeVersion": 1.1,
-			"position": [920, 0],
-			"webhookId": "132418fd-c488-50fe-9183-1e3242b58be7"
+			"position": [700, 0],
+			"webhookId": "0e9550a5-d8e8-5b81-85db-d92fefa96a94"
 		},
 		{
 			"parameters": {
@@ -136,13 +119,13 @@
 					},
 					"conditions": [
 						{
-							"id": "5521eb4a-5851-522d-b99f-f319065204de",
-							"leftValue": "={{ $json.body?.action_id ?? '' }}",
+							"id": "e720a46e-28f7-59bf-81bd-04f2a3b31972",
+							"leftValue": "={{ $json.data?.approved ?? false }}",
 							"operator": {
-								"type": "string",
-								"operation": "equals"
-							},
-							"rightValue": "approve"
+								"type": "boolean",
+								"operation": "true",
+								"singleValue": true
+							}
 						}
 					],
 					"combinator": "and"
@@ -153,7 +136,7 @@
 			"name": "Approved?",
 			"type": "n8n-nodes-base.if",
 			"typeVersion": 2.2,
-			"position": [1140, 0]
+			"position": [920, 0]
 		},
 		{
 			"parameters": {},
@@ -161,11 +144,11 @@
 			"name": "Send the reply (replace me)",
 			"type": "n8n-nodes-base.noOp",
 			"typeVersion": 1,
-			"position": [1380, -100]
+			"position": [1160, -100]
 		},
 		{
 			"parameters": {
-				"title": "=Approved by {{ $('Wait for the tap').first().json.body.user_name }}",
+				"title": "=Approved by {{ $('Ask for approval').first().json.data.user_name }}",
 				"additionalFields": {
 					"event": "ai.approval.done",
 					"message": "The reply is on its way.",
@@ -178,11 +161,11 @@
 			"name": "Mark approved",
 			"type": "@getbeepo/n8n-nodes-beepo.beepo",
 			"typeVersion": 1,
-			"position": [1600, -100]
+			"position": [1380, -100]
 		},
 		{
 			"parameters": {
-				"title": "={{ $json.body ? 'Rejected by ' + $json.body.user_name : 'No answer in 24 hours' }}",
+				"title": "={{ $json.data ? 'Rejected by ' + $json.data.user_name : 'No answer in 24 hours' }}",
 				"additionalFields": {
 					"event": "ai.approval.done",
 					"message": "Nothing was sent.",
@@ -195,7 +178,7 @@
 			"name": "Mark rejected",
 			"type": "@getbeepo/n8n-nodes-beepo.beepo",
 			"typeVersion": 1,
-			"position": [1380, 100]
+			"position": [1160, 100]
 		}
 	],
 	"connections": {
@@ -244,17 +227,6 @@
 			]
 		},
 		"Ask for approval": {
-			"main": [
-				[
-					{
-						"node": "Wait for the tap",
-						"type": "main",
-						"index": 0
-					}
-				]
-			]
-		},
-		"Wait for the tap": {
 			"main": [
 				[
 					{

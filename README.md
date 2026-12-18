@@ -29,14 +29,15 @@ The optional **Signing Secret** (`beepo_sk_…`, in the source's settings) lets 
 
 ## Operations
 
-| Resource | Operation | What it does |
-| --- | --- | --- |
-| Event | Send | Sends a card: title, message, data fields, up to 3 buttons, priority, topic, group, link, image |
-| Event | Get Many | The latest events in the source's chat |
-| Button Press | Get Many | The latest button presses on this source's events |
-| Reply | Get Many | The latest messages and replies in the source's chat |
-| Chat | Get | The source and the chat it posts to |
-| Chat | Update | Sets the chat's name, or its icon (emoji, preset or image URL) |
+| Resource     | Operation                  | What it does                                                                                            |
+| ------------ | -------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Event        | Send                       | Sends a card: title, message, data fields, up to 3 buttons, priority, status, topic, group, link, image |
+| Event        | Send and Wait for Response | Sends a card with buttons (Approve / Reject by default) and pauses the workflow until the first tap     |
+| Event        | Get Many                   | The latest events in the source's chat                                                                  |
+| Button Press | Get Many                   | The latest button presses on this source's events                                                       |
+| Reply        | Get Many                   | The latest messages and replies in the source's chat                                                    |
+| Chat         | Get                        | The source and the chat it posts to                                                                     |
+| Chat         | Update                     | Sets the chat's name, or its icon (emoji, preset or image URL)                                          |
 
 Notes on **Send**:
 
@@ -45,15 +46,23 @@ Notes on **Send**:
 - **Idempotency Key** makes retries safe: Beepo delivers an event with the same key once.
 - The node can be used as a tool by n8n's AI Agent, so an agent can message you.
 
+Notes on **Send and Wait for Response**:
+
+- The workflow pauses until someone taps a button, then outputs `data.approved` (true when it was the first button), `data.action_id`, `data.label` and `data.user_name`.
+- After **Limit Wait Time** (24 hours at most) the buttons stop working on the phone and the workflow carries on without `data`.
+- Only the first tap counts. Later taps are refused on the phone.
+- n8n must be reachable over https (n8n Cloud is, or set `WEBHOOK_URL` on self-hosted n8n), because Beepo sends the tap to the execution's resume URL.
+- It also works as an AI Agent's human review step, so the agent asks you before it runs a tool.
+
 ## Trigger
 
 Choose what starts the workflow:
 
-| Trigger On | Fires when | Output |
-| --- | --- | --- |
-| Button Pressed | Someone presses a button on an event from this source | `event_id`, `event`, `action_id`, `label`, `payload`, `user_name`, … |
-| Reply | Someone writes in the source's chat or replies to one of its events | `body`, `event_id`, `event_title`, `user_name`, `app_url`, … |
-| New Event | An event lands in the source's chat, from any source | `title`, `event`, `priority`, `data`, `app_url`, … |
+| Trigger On     | Fires when                                                          | Output                                                               |
+| -------------- | ------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Button Pressed | Someone presses a button on an event from this source               | `event_id`, `event`, `action_id`, `label`, `payload`, `user_name`, … |
+| Reply          | Someone writes in the source's chat or replies to one of its events | `body`, `event_id`, `event_title`, `user_name`, `app_url`, …         |
+| New Event      | An event lands in the source's chat, from any source                | `title`, `event`, `priority`, `data`, `app_url`, …                   |
 
 When the workflow is activated, the trigger registers its URL with Beepo (`POST /v1/hooks`), and removes it again when deactivated. While a Button Pressed trigger is active, buttons on that source's events need no URL. Under **Options**, **Only Buttons With ID** limits the trigger to some buttons, like `approve, reject`.
 
@@ -68,7 +77,7 @@ Importable templates are in [templates/](templates/README.md): workflow failure 
 1. Workflow A: … → Beepo (Event › Send) with buttons `approve` (Primary) and `reject` (Danger), and a payload like `{"refundId": "{{ $json.id }}"}`.
 2. Workflow B: Beepo Trigger (Button Pressed) → IF `{{ $json.action_id }}` is `approve` → issue the refund with `{{ $json.payload.refundId }}`.
 
-**Wait in the same workflow.** Put a Wait node (Resume: On Webhook Call, POST) after Beepo, and set the button's **URL** to `{{ $execution.resumeUrl }}`. The press resumes the execution, and the Wait node outputs the press.
+**Wait in the same workflow.** Use **Event › Send and Wait for Response**, then an IF on `{{ $json.data.approved }}`.
 
 **Chat with your workflows.** Beepo Trigger (Reply) → AI Agent → Beepo (Event › Send) answers in the same chat.
 
