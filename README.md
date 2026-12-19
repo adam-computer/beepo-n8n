@@ -15,6 +15,8 @@ Together they put a person in the loop: a workflow sends a card with **Approve**
 
 **Self-hosted n8n:** Settings › Community Nodes › Install, then enter `@getbeepo/n8n-nodes-beepo`. See n8n's [community nodes installation guide](https://docs.n8n.io/integrations/community-nodes/installation/).
 
+**By hand (Docker or npm):** in `~/.n8n/nodes`, run `npm install @getbeepo/n8n-nodes-beepo --omit=peer`, then restart n8n. Without `--omit=peer`, npm also tries to build n8n's own packages (`isolated-vm`), which fails in the n8n image.
+
 **n8n Cloud:** the node is [verified by n8n](https://n8n.io/integrations/beepo/). Search for "Beepo" in the nodes panel and add it. If it doesn't show up, an owner or admin turns on Verified Community Nodes in the Admin Panel.
 
 ## Credentials
