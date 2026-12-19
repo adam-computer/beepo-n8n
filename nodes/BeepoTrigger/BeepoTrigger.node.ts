@@ -1,4 +1,3 @@
-import { createHmac, timingSafeEqual } from 'crypto';
 import type {
 	IDataObject,
 	IHookFunctions,
@@ -9,31 +8,9 @@ import type {
 } from 'n8n-workflow';
 import { NodeConnectionTypes } from 'n8n-workflow';
 
-import { beepoApiRequest } from '../Beepo/GenericFunctions';
+import { beepoApiRequest, verifyBeepoSignature } from '../Beepo/GenericFunctions';
 
-/** Max age of a signed delivery, like the SDK's verifySignature. */
-const TOLERANCE_SECONDS = 300;
-
-export function verifyBeepoSignature(
-	rawBody: string,
-	header: string | undefined,
-	secret: string,
-	now = Math.floor(Date.now() / 1000),
-): boolean {
-	if (!header) return false;
-	const parts: Record<string, string> = {};
-	for (const piece of header.split(',')) {
-		const at = piece.indexOf('=');
-		if (at > 0) parts[piece.slice(0, at).trim()] = piece.slice(at + 1).trim();
-	}
-	const t = parts.t ?? '';
-	const sig = parts.v1 ?? '';
-	if (!/^\d+$/.test(t) || Math.abs(now - Number(t)) > TOLERANCE_SECONDS) return false;
-	const expected = createHmac('sha256', secret).update(`${t}.${rawBody}`).digest('hex');
-	const a = Buffer.from(expected, 'utf8');
-	const b = Buffer.from(sig, 'utf8');
-	return a.length === b.length && timingSafeEqual(a, b);
-}
+export { verifyBeepoSignature };
 
 export class BeepoTrigger implements INodeType {
 	description: INodeTypeDescription = {

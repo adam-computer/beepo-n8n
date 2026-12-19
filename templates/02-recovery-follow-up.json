@@ -1,0 +1,127 @@
+{
+	"name": "Beepo: mark a failure resolved when the workflow works again",
+	"nodes": [
+		{
+			"parameters": {
+				"content": "## Back to green after a failure\n\nPairs with the *workflow failure alert* template. Call this workflow at the end of a watched workflow. If Beepo's last card for that workflow is a failure, it posts a green **success** card in the same group, so the failure shows as resolved and any repeat pushes stop. Otherwise it does nothing.\n\n### Set up\n1. Use the same **Beepo API** credential as the failure alert (same source).\n2. At the end of each watched workflow add **Execute Workflow** › this workflow, with:\n   - workflow_id: `{{ $workflow.id }}`\n   - workflow_name: `{{ $workflow.name }}`\n   - Turn off *Wait for sub-workflow completion*.\n\nIt looks at the last 100 cards in the chat, so in very busy chats an old failure can be missed.",
+				"height": 480,
+				"width": 460
+			},
+			"id": "dfce016e-d8a3-5441-993f-7cc725b7c71c",
+			"name": "About",
+			"type": "n8n-nodes-base.stickyNote",
+			"typeVersion": 1,
+			"position": [-560, -200]
+		},
+		{
+			"parameters": {
+				"inputSource": "workflowInputs",
+				"workflowInputs": {
+					"values": [
+						{
+							"name": "workflow_id"
+						},
+						{
+							"name": "workflow_name"
+						}
+					]
+				}
+			},
+			"id": "0f0c643d-284b-5af3-b2f7-fe9052268475",
+			"name": "When a workflow succeeds",
+			"type": "n8n-nodes-base.executeWorkflowTrigger",
+			"typeVersion": 1.1,
+			"position": [0, 0]
+		},
+		{
+			"parameters": {
+				"resource": "event",
+				"operation": "getAll",
+				"limit": 100
+			},
+			"id": "51fb7ec6-69a6-5762-8948-6b481451f022",
+			"name": "Latest Beepo cards",
+			"type": "@getbeepo/n8n-nodes-beepo.beepo",
+			"typeVersion": 1,
+			"position": [220, 0]
+		},
+		{
+			"parameters": {
+				"jsCode": "// Cards come newest first. Find the last failure, retry or recovery card for this workflow.\nconst input = $('When a workflow succeeds').first().json;\nconst id = String(input.workflow_id ?? '');\nconst kinds = ['n8n.workflow.failed', 'n8n.workflow.retried', 'n8n.workflow.recovered'];\nconst last = $input.all()\n  .map((item) => item.json)\n  .find((card) => kinds.includes(card.event) && String(card.data?.workflow_id ?? '') === id);\n\nconst open = last && (last.event === 'n8n.workflow.failed' ||\n  (last.event === 'n8n.workflow.retried' && last.status !== 'success'));\nif (!open) return [];\n\nconst minutes = Math.max(1, Math.round((Date.now() - Date.parse(last.created_at)) / 60000));\nconst ago = minutes < 90 ? `${minutes} min` : `${Math.round(minutes / 60)} h`;\nreturn [{ json: { workflow_id: id, workflow_name: input.workflow_name || 'The workflow', ago, failure_url: last.app_url } }];"
+			},
+			"id": "2ea0d232-8f27-5180-8039-c40d60424149",
+			"name": "Open failure?",
+			"type": "n8n-nodes-base.code",
+			"typeVersion": 2,
+			"position": [440, 0]
+		},
+		{
+			"parameters": {
+				"title": "={{ $json.workflow_name }} works again",
+				"dataFields": {
+					"field": [
+						{
+							"name": "workflow_id",
+							"value": "={{ $json.workflow_id }}"
+						}
+					]
+				},
+				"additionalFields": {
+					"event": "n8n.workflow.recovered",
+					"message": "=It failed {{ $json.ago }} ago. The latest run went through.",
+					"status": "success",
+					"topic": "n8n",
+					"group": "=n8n-{{ $json.workflow_id }}"
+				}
+			},
+			"id": "61e19850-58d2-583b-905b-ab59a4ffe65c",
+			"name": "Mark resolved",
+			"type": "@getbeepo/n8n-nodes-beepo.beepo",
+			"typeVersion": 1,
+			"position": [660, 0]
+		}
+	],
+	"connections": {
+		"When a workflow succeeds": {
+			"main": [
+				[
+					{
+						"node": "Latest Beepo cards",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Latest Beepo cards": {
+			"main": [
+				[
+					{
+						"node": "Open failure?",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Open failure?": {
+			"main": [
+				[
+					{
+						"node": "Mark resolved",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		}
+	},
+	"pinData": {},
+	"settings": {
+		"executionOrder": "v1"
+	},
+	"meta": {
+		"templateCredsSetupCompleted": false
+	},
+	"tags": []
+}
