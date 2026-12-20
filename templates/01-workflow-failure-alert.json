@@ -3,7 +3,7 @@
 	"nodes": [
 		{
 			"parameters": {
-				"content": "## AI incident desk for n8n failures, on your phone\n\n### How it works\nWhen any workflow fails, this one fetches the failed run from the n8n API and has an AI model read the error and the data that went into the failing node. Beepo pushes a card to your phone with the likely cause, up to 3 fix steps and the raw error. A workflow that fails 3 times within an hour escalates: high priority, pushed again every 10 minutes until someone acts. From the card you can **Retry** the execution, **Snooze** that workflow's alerts for an hour or **Pause** the workflow, and the result shows up in the same group.\n\n### Requirements\n- Community node **@getbeepo/n8n-nodes-beepo** 0.3.0 or later (verified, works on n8n Cloud). Install it from the nodes panel by searching \"Beepo\", or see https://n8n.io/integrations/beepo/\n- A Beepo account and a source token: https://beepo.dev\n- An n8n API key, and an OpenAI API key (or swap in any chat model)\n- Your n8n must be reachable over https for button presses to arrive (n8n Cloud is).\n- Tested with n8n 2.49.9 and node 0.3.0.\n\n### Setup\n1. Add your **Beepo API** credential to the Beepo nodes and the **Button pressed** trigger. Fill in its **Signing Secret** too, so the trigger only accepts presses that Beepo signed.\n2. Add an **n8n API** credential to the three HTTP Request nodes, and your API URL in **Settings** and **Button settings**.\n3. Add an **OpenAI** credential to the chat model.\n4. In **Button settings**, list the IDs of workflows that are safe to rerun in `retry_workflow_ids`.\n5. Activate this workflow, then pick it as the **Error workflow** in the settings of each workflow you want to watch.\n\n### Customize\nChange `escalate_after` and `escalate_window_minutes` in **Settings**, the snooze length, or the prompt. Set `send_input_sample` to false to keep workflow data away from the AI model.",
+				"content": "## AI incident desk for n8n failures, on your phone\n\n### How it works\nWhen any workflow fails, this one fetches the failed run from the n8n API and has an AI model read the error and the data that went into the failing node. Beepo pushes a card to your phone with the likely cause, up to 3 fix steps and the raw error. A workflow that fails 3 times within an hour escalates: high priority, pushed again every 10 minutes until someone acts. From the card you can **Retry** the execution, **Snooze** that workflow's alerts for an hour or **Pause** the workflow, and the result shows up in the same group.\n\n### Requirements\n- Community node **@getbeepo/n8n-nodes-beepo** 0.3.0 or later (verified, works on n8n Cloud). Install it from the nodes panel by searching \"Beepo\", or see https://n8n.io/integrations/beepo/\n- A Beepo account and a source token: https://beepo.dev\n- An n8n API key, and an OpenAI API key (or swap in any chat model)\n- Your n8n must be reachable over https for button presses to arrive (n8n Cloud is).\n- Tested with n8n 2.49.9 and node 0.3.0.\n\n### Setup\n1. Add your **Beepo API** credential to the Beepo nodes and the **Button pressed** trigger. Fill in its **Signing Secret** too, so the trigger only accepts presses that Beepo signed.\n2. Add an **n8n API** credential to the three HTTP Request nodes, and your API URL in **Settings** and **Button settings**.\n3. Add an **OpenAI** credential to the chat model.\n4. In **Button settings**, list the IDs of workflows that are safe to rerun in `retry_workflow_ids`.\n5. Activate this workflow, then pick it as the **Error workflow** in the settings of each workflow you want to watch. Keep it active: Beepo only accepts the alert's buttons while the **Button pressed** trigger is listening, so a test run before activating fails at the Alert node.\n6. Use a Beepo source that no other workflow listens to for button presses, so a tap runs here only.\n\n### Customize\nChange `escalate_after` and `escalate_window_minutes` in **Settings**, the snooze length, or the prompt. Set `send_input_sample` to false to keep workflow data away from the AI model.",
 				"width": 520,
 				"height": 1080
 			},
@@ -100,7 +100,7 @@
 		},
 		{
 			"parameters": {
-				"jsCode": "// Turns the Error Trigger's output into card fields, counts recent failures and checks snoozes.\n// Counts and snoozes live in this workflow's static data, which n8n keeps for active (production) runs.\nconst settings = $('Settings').first().json;\nconst input = $('Error Trigger').first().json;\nconst workflow = input.workflow ?? {};\nconst execution = input.execution ?? {};\nconst error = execution.error ?? input.trigger?.error ?? {};\nconst workflowId = String(workflow.id ?? '');\n\nconst store = $getWorkflowStaticData('global');\nstore.failures = store.failures ?? {};\nstore.snoozed = store.snoozed ?? {};\nconst now = Date.now();\nconst windowMs = Number(settings.escalate_window_minutes || 60) * 60_000;\nconst recent = (store.failures[workflowId] ?? []).filter((t) => now - t < windowMs);\nrecent.push(now);\nstore.failures[workflowId] = recent;\nconst snoozedUntil = Number(store.snoozed[workflowId] ?? 0);\n\nconst url = String(execution.url ?? '');\nreturn [{\n  json: {\n    workflow_id: workflowId,\n    workflow_name: workflow.name ?? 'A workflow',\n    node: error.node?.name ?? execution.lastNodeExecuted ?? (input.trigger ? 'Trigger' : 'unknown'),\n    error: `${error.message ?? 'Unknown error'}${error.description ? `\\n${error.description}` : ''}`.slice(0, 2000),\n    execution_id: execution.id ? String(execution.id) : '',\n    // Beepo only links to https:// pages.\n    link: url.startsWith('https://') ? url : '',\n    mode: execution.mode ?? input.trigger?.mode ?? '',\n    failures_in_window: recent.length,\n    // Escalate once, on the failure that reaches the threshold, so a workflow stuck failing doesn't buzz on every run.\n    escalate: recent.length === Number(settings.escalate_after || 3),\n    snoozed: snoozedUntil > now,\n  },\n}];"
+				"jsCode": "// Turns the Error Trigger's output into card fields, counts recent failures and checks snoozes.\n// Counts and snoozes live in this workflow's static data, which n8n keeps for active (production) runs.\nconst settings = $('Settings').first().json;\nconst input = $('Error Trigger').first().json;\nconst workflow = input.workflow ?? {};\nconst execution = input.execution ?? {};\nconst error = execution.error ?? input.trigger?.error ?? {};\nconst workflowId = String(workflow.id ?? '');\n\nconst store = $getWorkflowStaticData('global');\nstore.failures = store.failures ?? {};\nstore.snoozed = store.snoozed ?? {};\nconst now = Date.now();\nconst windowMs = Number(settings.escalate_window_minutes || 60) * 60_000;\nconst recent = (store.failures[workflowId] ?? []).filter((t) => now - t < windowMs);\nrecent.push(now);\nstore.failures[workflowId] = recent;\nconst snoozedUntil = Number(store.snoozed[workflowId] ?? 0);\n\nconst url = String(execution.url ?? '');\nreturn [{\n  json: {\n    workflow_id: workflowId,\n    // Beepo titles are at most 120 characters, and the name goes into them.\n    workflow_name: String(workflow.name ?? 'A workflow').slice(0, 80),\n    node: error.node?.name ?? execution.lastNodeExecuted ?? (input.trigger ? 'Trigger' : 'unknown'),\n    error: `${error.message ?? 'Unknown error'}${error.description ? `\\n${error.description}` : ''}`.slice(0, 2000),\n    execution_id: execution.id ? String(execution.id) : '',\n    // Beepo only links to https:// pages.\n    link: url.startsWith('https://') ? url : '',\n    mode: execution.mode ?? input.trigger?.mode ?? '',\n    failures_in_window: recent.length,\n    // Escalate once, on the failure that reaches the threshold, so a workflow stuck failing doesn't buzz on every run.\n    escalate: recent.length === Number(settings.escalate_after || 3),\n    snoozed: snoozedUntil > now,\n  },\n}];"
 			},
 			"id": "662709ed-75e2-5a99-b511-9d89fc2c57fd",
 			"name": "Read the failure",
@@ -585,6 +585,14 @@
 		{
 			"parameters": {
 				"title": "={{ $json.status === 'success' ? 'Retry worked: ' : 'Retried: ' }}{{ $('Button pressed').first().json.payload.workflow_name }}",
+				"dataFields": {
+					"field": [
+						{
+							"name": "workflow_id",
+							"value": "={{ $('Button pressed').first().json.payload.workflow_id }}"
+						}
+					]
+				},
 				"additionalFields": {
 					"event": "n8n.workflow.retried",
 					"group": "=n8n-{{ $('Button pressed').first().json.payload.workflow_id }}",
@@ -602,6 +610,14 @@
 		{
 			"parameters": {
 				"title": "=Not retried: {{ $('Button pressed').first().json.payload.workflow_name }}",
+				"dataFields": {
+					"field": [
+						{
+							"name": "workflow_id",
+							"value": "={{ $('Button pressed').first().json.payload.workflow_id }}"
+						}
+					]
+				},
 				"additionalFields": {
 					"event": "n8n.workflow.retry_skipped",
 					"group": "=n8n-{{ $('Button pressed').first().json.payload.workflow_id }}",
@@ -630,6 +646,14 @@
 		{
 			"parameters": {
 				"title": "=Snoozed: {{ $('Button pressed').first().json.payload.workflow_name }}",
+				"dataFields": {
+					"field": [
+						{
+							"name": "workflow_id",
+							"value": "={{ $('Button pressed').first().json.payload.workflow_id }}"
+						}
+					]
+				},
 				"additionalFields": {
 					"event": "n8n.workflow.snoozed",
 					"group": "=n8n-{{ $('Button pressed').first().json.payload.workflow_id }}",
@@ -663,6 +687,14 @@
 		{
 			"parameters": {
 				"title": "=Paused: {{ $('Button pressed').first().json.payload.workflow_name }}",
+				"dataFields": {
+					"field": [
+						{
+							"name": "workflow_id",
+							"value": "={{ $('Button pressed').first().json.payload.workflow_id }}"
+						}
+					]
+				},
 				"additionalFields": {
 					"event": "n8n.workflow.paused",
 					"group": "=n8n-{{ $('Button pressed').first().json.payload.workflow_id }}",
@@ -680,6 +712,14 @@
 		{
 			"parameters": {
 				"title": "=Couldn't {{ $('Button pressed').first().json.action_id === 'n8n-pause' ? 'pause' : 'retry' }} {{ $('Button pressed').first().json.payload.workflow_name }}",
+				"dataFields": {
+					"field": [
+						{
+							"name": "workflow_id",
+							"value": "={{ $('Button pressed').first().json.payload.workflow_id }}"
+						}
+					]
+				},
 				"additionalFields": {
 					"event": "n8n.workflow.action_failed",
 					"group": "=n8n-{{ $('Button pressed').first().json.payload.workflow_id }}",
