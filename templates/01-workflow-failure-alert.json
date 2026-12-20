@@ -1,74 +1,61 @@
 {
-	"name": "Beepo: alert on workflow failures, with a Retry button",
+	"name": "AI incident desk for n8n failures with Beepo: diagnose, escalate, retry, snooze, pause",
 	"nodes": [
 		{
 			"parameters": {
-				"content": "## Beepo: alert on workflow failures, with a Retry button\n\n### How it works\n\nWhen any workflow fails, the Error Trigger starts this one. It builds a Beepo card with the workflow, the failed node, the error and a link to the execution, and pushes it to your phone at high priority with an **I'm on it** button. Workflows you list as safe to rerun also get a **Retry** button. Pressing Retry calls the n8n API to rerun that execution and posts the result in the same group on your phone, or a warning card if n8n refused.\n\n### Requirements\n\n- Community node **@getbeepo/n8n-nodes-beepo** 0.3.0 or later (verified, works on n8n Cloud). Install it from the nodes panel by searching \"Beepo\", or see https://n8n.io/integrations/beepo/ and https://www.npmjs.com/package/@getbeepo/n8n-nodes-beepo\n- A Beepo account and a source token: https://beepo.dev\n- An n8n API key (for Retry). Your n8n must be reachable over https for the button press to arrive (n8n Cloud is).\n- Tested with n8n 3.5.6 and node 0.3.0.\n\n### Setup steps\n\n1. Add your **Beepo API** credential (the source token) to the four Beepo nodes and the Beepo Trigger.\n2. In **Set Retry Parameters**, list the IDs of workflows that are safe to rerun in `retry_workflow_ids` (comma-separated). Leave it empty for no Retry button. `digest_only_workflow_ids` lists workflows that should not alert at all here.\n3. In **Set API URL**, set your n8n API base URL, and add an **n8n API** credential to **Post Retry Request**.\n4. Activate this workflow, so the Beepo Trigger can receive button presses.\n5. In each workflow you want to watch, open Settings and pick this one as its **Error workflow**.\n\n### Customization\n\nChange the retry list, the card's fields and wording, or the priority. Only add workflows to the retry list when running them twice does no harm.",
-				"height": 896,
-				"width": 480
+				"content": "## AI incident desk for n8n failures, on your phone\n\n### How it works\nWhen any workflow fails, this one fetches the failed run from the n8n API and has an AI model read the error and the data that went into the failing node. Beepo pushes a card to your phone with the likely cause, up to 3 fix steps and the raw error. A workflow that fails 3 times within an hour escalates: high priority, pushed again every 10 minutes until someone acts. From the card you can **Retry** the execution, **Snooze** that workflow's alerts for an hour or **Pause** the workflow, and the result shows up in the same group.\n\n### Requirements\n- Community node **@getbeepo/n8n-nodes-beepo** 0.3.0 or later (verified, works on n8n Cloud). Install it from the nodes panel by searching \"Beepo\", or see https://n8n.io/integrations/beepo/\n- A Beepo account and a source token: https://beepo.dev\n- An n8n API key, and an OpenAI API key (or swap in any chat model)\n- Your n8n must be reachable over https for button presses to arrive (n8n Cloud is).\n- Tested with n8n 3.5.6 and node 0.3.0.\n\n### Setup\n1. Add your **Beepo API** credential to the Beepo nodes and the **Button pressed** trigger.\n2. Add an **n8n API** credential to the three HTTP Request nodes, and your API URL in **Settings** and **Button settings**.\n3. Add an **OpenAI** credential to the chat model.\n4. In **Button settings**, list the IDs of workflows that are safe to rerun in `retry_workflow_ids`.\n5. Activate this workflow, then pick it as the **Error workflow** in the settings of each workflow you want to watch.\n\n### Customize\nChange `escalate_after` and `escalate_window_minutes` in **Settings**, the snooze length, or the prompt. Set `send_input_sample` to false to keep workflow data away from the AI model.",
+				"width": 520,
+				"height": 1080
 			},
-			"id": "b932fe9a-7699-5ed3-acd2-361a7cbc02fe",
-			"name": "Sticky Note",
+			"id": "e69c2834-77e6-5a7e-b2ce-c732db399c14",
+			"name": "About",
 			"type": "n8n-nodes-base.stickyNote",
 			"typeVersion": 1,
-			"position": [-608, -256]
+			"position": [-640, -260]
 		},
 		{
 			"parameters": {
-				"content": "## Capture failure details\n\nStarts from the n8n Error Trigger, reads the two lists, and turns the error into card fields. Works for node errors and trigger errors.",
-				"width": 640,
-				"height": 320,
+				"content": "## 1. Catch the failure\n\nThe Error Trigger starts this workflow when any workflow that uses it as its Error workflow fails. It counts recent failures per workflow and skips snoozed ones.",
+				"width": 880,
+				"height": 440,
 				"color": 7
 			},
+			"id": "4c85db2e-a522-5217-be7b-56d8d2493f42",
+			"name": "Note: capture",
 			"type": "n8n-nodes-base.stickyNote",
 			"typeVersion": 1,
-			"position": [-48, -160],
-			"id": "b1e00001-0000-4000-8000-000000000001",
-			"name": "Sticky Note1"
+			"position": [-60, -260]
 		},
 		{
 			"parameters": {
-				"content": "## Route failure alert\n\nWorkflows on the retry list get a card with **I'm on it** and **Retry**. All others get the card with **I'm on it** only.",
-				"width": 432,
-				"height": 512,
+				"content": "## 2. Diagnose and alert\n\nFetches the failed run from the n8n API, picks the data that went into the failing node, and asks an AI model for the likely cause and up to 3 fix steps. If the AI or the API call fails, the alert still goes out with the raw error. The 3rd failure within an hour goes out at high priority and repeats until someone acts.",
+				"width": 1320,
+				"height": 640,
 				"color": 7
 			},
+			"id": "e91fa7da-bac1-5f60-ba99-9e148921d613",
+			"name": "Note: diagnose",
 			"type": "n8n-nodes-base.stickyNote",
 			"typeVersion": 1,
-			"position": [640, -256],
-			"id": "b1e00002-0000-4000-8000-000000000002",
-			"name": "Sticky Note2"
+			"position": [840, -260]
 		},
 		{
 			"parameters": {
-				"content": "## Handle retry press\n\nReceives the Retry button press from Beepo and sets the n8n API base URL for the request.",
-				"width": 416,
-				"height": 320,
+				"content": "## 3. Act from your phone\n\n**Retry** reruns the failed execution, but only for workflows listed in `retry_workflow_ids` (rerunning isn't safe for everything). **Snooze 1 h** silences that workflow's alerts. **Pause workflow** turns it off through the n8n API. Each result lands in the same group on your phone; if n8n refuses, a warning card says why.",
+				"width": 1360,
+				"height": 880,
 				"color": 7
 			},
+			"id": "3c651825-32b3-5149-96bf-637aa0816b55",
+			"name": "Note: buttons",
 			"type": "n8n-nodes-base.stickyNote",
 			"typeVersion": 1,
-			"position": [-48, 256],
-			"id": "b1e00003-0000-4000-8000-000000000003",
-			"name": "Sticky Note3"
-		},
-		{
-			"parameters": {
-				"content": "## Retry and report\n\nAsks the n8n API to rerun the failed execution, then posts the result to Beepo in the same group: retried, or a warning if n8n refused.",
-				"width": 448,
-				"height": 496,
-				"color": 7
-			},
-			"type": "n8n-nodes-base.stickyNote",
-			"typeVersion": 1,
-			"position": [400, 288],
-			"id": "b1e00004-0000-4000-8000-000000000004",
-			"name": "Sticky Note4"
+			"position": [-60, 220]
 		},
 		{
 			"parameters": {},
-			"id": "0fcc7262-d8f7-5a56-bc72-2cded531cd3a",
-			"name": "When Workflow Error Occurs",
+			"id": "23029fcc-e4ab-55b5-bbbd-024a4e413c37",
+			"name": "Error Trigger",
 			"type": "n8n-nodes-base.errorTrigger",
 			"typeVersion": 1,
 			"position": [0, 0]
@@ -78,33 +65,45 @@
 				"assignments": {
 					"assignments": [
 						{
-							"id": "be523751-4894-51b2-ab8f-db9167c090fb",
-							"name": "retry_workflow_ids",
-							"value": "",
-							"type": "string"
+							"id": "3ac5a8d7-779e-55a9-8891-6a55ca6ded7c",
+							"name": "n8n_api_url",
+							"type": "string",
+							"value": "https://your-n8n.example.com/api/v1"
 						},
 						{
-							"id": "c6d414c3-76bd-52c1-b521-6574d1a2a71c",
-							"name": "digest_only_workflow_ids",
-							"value": "",
-							"type": "string"
+							"id": "37ac5785-66d5-5fbc-a234-b5707e6cb6a2",
+							"name": "escalate_after",
+							"type": "number",
+							"value": 3
+						},
+						{
+							"id": "902da5f5-7d7f-5130-8589-f44be3a876ca",
+							"name": "escalate_window_minutes",
+							"type": "number",
+							"value": 60
+						},
+						{
+							"id": "e9d1b780-2de7-5fc6-a5f0-bd9eb5f7d773",
+							"name": "send_input_sample",
+							"type": "boolean",
+							"value": true
 						}
 					]
 				},
 				"options": {}
 			},
-			"id": "f484ac02-0cc0-53d3-b347-fd90e00e1369",
-			"name": "Set Retry Parameters",
+			"id": "56e065fd-b4dc-529a-9d33-4e1a3afc2476",
+			"name": "Settings",
 			"type": "n8n-nodes-base.set",
 			"typeVersion": 3.4,
 			"position": [220, 0]
 		},
 		{
 			"parameters": {
-				"jsCode": "// Turns the Error Trigger's output into card fields. Works for node errors and trigger errors.\nconst settings = $('Set Retry Parameters').first().json;\nconst input = $('When Workflow Error Occurs').first().json;\nconst list = (v) => String(v ?? '').split(',').map((s) => s.trim()).filter(Boolean);\n\nconst workflow = input.workflow ?? {};\nconst execution = input.execution ?? {};\nconst error = execution.error ?? input.trigger?.error ?? {};\nconst workflowId = String(workflow.id ?? '');\n\n// Failures of these workflows wait for the daily digest instead.\nif (list(settings.digest_only_workflow_ids).includes(workflowId)) return [];\n\nconst description = error.description ? `\\n\\n${error.description}` : '';\nconst url = String(execution.url ?? '');\n\nreturn [{\n  json: {\n    workflow_id: workflowId,\n    workflow_name: workflow.name ?? 'A workflow',\n    node: error.node?.name ?? execution.lastNodeExecuted ?? (input.trigger ? 'Trigger' : 'unknown'),\n    message: `${error.message ?? 'Unknown error'}${description}`.slice(0, 4000),\n    execution_id: execution.id ? String(execution.id) : '',\n    // Beepo only links to https:// pages.\n    link: url.startsWith('https://') ? url : '',\n    mode: execution.mode ?? input.trigger?.mode ?? '',\n    can_retry: Boolean(execution.id) && list(settings.retry_workflow_ids).includes(workflowId),\n  },\n}];"
+				"jsCode": "// Turns the Error Trigger's output into card fields, counts recent failures and checks snoozes.\n// Counts and snoozes live in this workflow's static data, which n8n keeps for active (production) runs.\nconst settings = $('Settings').first().json;\nconst input = $('Error Trigger').first().json;\nconst workflow = input.workflow ?? {};\nconst execution = input.execution ?? {};\nconst error = execution.error ?? input.trigger?.error ?? {};\nconst workflowId = String(workflow.id ?? '');\n\nconst store = $getWorkflowStaticData('global');\nstore.failures = store.failures ?? {};\nstore.snoozed = store.snoozed ?? {};\nconst now = Date.now();\nconst windowMs = Number(settings.escalate_window_minutes || 60) * 60_000;\nconst recent = (store.failures[workflowId] ?? []).filter((t) => now - t < windowMs);\nrecent.push(now);\nstore.failures[workflowId] = recent;\nconst snoozedUntil = Number(store.snoozed[workflowId] ?? 0);\n\nconst url = String(execution.url ?? '');\nreturn [{\n  json: {\n    workflow_id: workflowId,\n    workflow_name: workflow.name ?? 'A workflow',\n    node: error.node?.name ?? execution.lastNodeExecuted ?? (input.trigger ? 'Trigger' : 'unknown'),\n    error: `${error.message ?? 'Unknown error'}${error.description ? `\\n${error.description}` : ''}`.slice(0, 2000),\n    execution_id: execution.id ? String(execution.id) : '',\n    // Beepo only links to https:// pages.\n    link: url.startsWith('https://') ? url : '',\n    mode: execution.mode ?? input.trigger?.mode ?? '',\n    failures_in_window: recent.length,\n    escalate: recent.length >= Number(settings.escalate_after || 3),\n    snoozed: snoozedUntil > now,\n  },\n}];"
 			},
-			"id": "e40fa654-8f51-574e-8ba6-8954c9923fae",
-			"name": "Build Alert Fields",
+			"id": "662709ed-75e2-5a99-b511-9d89fc2c57fd",
+			"name": "Read the failure",
 			"type": "n8n-nodes-base.code",
 			"typeVersion": 2,
 			"position": [440, 0]
@@ -115,13 +114,14 @@
 					"options": {
 						"caseSensitive": true,
 						"leftValue": "",
-						"typeValidation": "strict",
+						"typeValidation": "loose",
 						"version": 2
 					},
 					"conditions": [
 						{
-							"id": "5689b163-3755-5fc9-b2ff-76c51b10749b",
-							"leftValue": "={{ $json.can_retry }}",
+							"id": "408f433f-6669-5063-a2f1-9e25efc875b0",
+							"leftValue": "={{ $json.snoozed }}",
+							"rightValue": "",
 							"operator": {
 								"type": "boolean",
 								"operation": "true",
@@ -133,70 +133,155 @@
 				},
 				"options": {}
 			},
-			"id": "327f2f76-abfd-5ce7-be74-b334f696d9fb",
-			"name": "Check Retry Viability",
+			"id": "7021061a-c7a9-59fa-8e43-3ddca190b29f",
+			"name": "Snoozed?",
 			"type": "n8n-nodes-base.if",
 			"typeVersion": 2.2,
-			"position": [688, 0]
+			"position": [660, 0]
+		},
+		{
+			"parameters": {},
+			"id": "8101fa17-c3ca-58e4-9f95-7115597935f0",
+			"name": "Skip while snoozed",
+			"type": "n8n-nodes-base.noOp",
+			"typeVersion": 1,
+			"position": [880, -140]
+		},
+		{
+			"parameters": {
+				"url": "={{ $('Settings').first().json.n8n_api_url.replace(/\\/+$/, '') }}/executions/{{ $json.execution_id }}",
+				"authentication": "predefinedCredentialType",
+				"nodeCredentialType": "n8nApi",
+				"sendQuery": true,
+				"queryParameters": {
+					"parameters": [
+						{
+							"name": "includeData",
+							"value": "true"
+						}
+					]
+				},
+				"options": {
+					"timeout": 15000
+				}
+			},
+			"id": "e30c5204-53e6-55ae-b868-9e4e81b43e84",
+			"name": "Get the failed run",
+			"type": "n8n-nodes-base.httpRequest",
+			"typeVersion": 4.2,
+			"position": [880, 40],
+			"onError": "continueRegularOutput",
+			"alwaysOutputData": true
+		},
+		{
+			"parameters": {
+				"jsCode": "// Finds the data that went into the failing node: the output of the node that ran just before it.\nconst failure = $('Read the failure').first().json;\nconst settings = $('Settings').first().json;\nconst runData = $input.first().json?.data?.resultData?.runData ?? {};\nlet inputFrom = '';\nlet inputSample = '';\nif (settings.send_input_sample) {\n  const ran = Object.entries(runData)\n    .filter(([name, runs]) => name !== failure.node && runs?.[0]?.data?.main?.[0]?.length)\n    .sort((a, b) => (b[1][0].startTime ?? 0) - (a[1][0].startTime ?? 0));\n  if (ran.length) {\n    inputFrom = ran[0][0];\n    inputSample = JSON.stringify(ran[0][1][0].data.main[0][0].json).slice(0, 1500);\n  }\n}\nreturn [{ json: { ...failure, input_from: inputFrom, input_sample: inputSample } }];"
+			},
+			"id": "d1034cc9-0706-5eba-882c-ce23551dec11",
+			"name": "Pick the evidence",
+			"type": "n8n-nodes-base.code",
+			"typeVersion": 2,
+			"position": [1100, 40]
+		},
+		{
+			"parameters": {
+				"promptType": "define",
+				"text": "=An n8n workflow failed. Someone will read your answer on their phone, so keep it short and concrete.\n\nReply with JSON only, no code fences:\n{\"cause\": \"one sentence\", \"fix\": [\"up to 3 short steps\"], \"retry_helps\": true or false}\n\nSet retry_helps to true only when the error looks temporary (timeouts, rate limits, 5xx from another service).\n\nWorkflow: {{ $json.workflow_name }}\nFailed node: {{ $json.node }}\nError: {{ $json.error }}\n{{ $json.input_sample ? 'Data that went into it (from ' + $json.input_from + '): ' + $json.input_sample : '' }}",
+				"options": {}
+			},
+			"id": "2362ad47-c053-5bfc-8145-c6f2bd4f9f1b",
+			"name": "Diagnose with AI",
+			"type": "@n8n/n8n-nodes-langchain.agent",
+			"typeVersion": 2.2,
+			"position": [1320, 40],
+			"onError": "continueRegularOutput",
+			"alwaysOutputData": true
+		},
+		{
+			"parameters": {
+				"model": {
+					"__rl": true,
+					"value": "gpt-4.1-mini",
+					"mode": "list",
+					"cachedResultName": "gpt-4.1-mini"
+				},
+				"options": {
+					"temperature": 0.2
+				}
+			},
+			"id": "be0fb0d6-7189-57f5-ae31-45d2cb84cf16",
+			"name": "OpenAI Chat Model",
+			"type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+			"typeVersion": 1.2,
+			"position": [1320, 260]
+		},
+		{
+			"parameters": {
+				"jsCode": "// The AI's diagnosis on top, the raw error below. Without a diagnosis (AI down or no credential) the card still goes out.\nconst f = $('Pick the evidence').first().json;\nlet d = null;\ntry {\n  const text = String($input.first().json.output ?? '').replace(/^```(json)?|```$/g, '').trim();\n  d = JSON.parse(text);\n} catch (e) {}\nconst steps = Array.isArray(d?.fix) ? d.fix.slice(0, 3).map((s, i) => `${i + 1}. ${s}`).join('\\n') : '';\nconst message = [\n  d?.cause ? `**Likely cause:** ${d.cause}` : '',\n  steps ? `**Try this:**\\n${steps}` : '',\n  `**Error in ${f.node}:**\\n${f.error}`,\n].filter(Boolean).join('\\n\\n').slice(0, 4000);\nreturn [{\n  json: {\n    ...f,\n    message,\n    retry_hint: d == null ? 'unknown' : d.retry_helps ? 'likely helps' : 'unlikely to help',\n    payload: JSON.stringify({ execution_id: f.execution_id, workflow_id: f.workflow_id, workflow_name: f.workflow_name }),\n  },\n}];"
+			},
+			"id": "5bcbff4a-91f9-5bc7-a39b-c6288c1b4161",
+			"name": "Build the card",
+			"type": "n8n-nodes-base.code",
+			"typeVersion": 2,
+			"position": [1540, 40]
+		},
+		{
+			"parameters": {
+				"conditions": {
+					"options": {
+						"caseSensitive": true,
+						"leftValue": "",
+						"typeValidation": "loose",
+						"version": 2
+					},
+					"conditions": [
+						{
+							"id": "124dc9ac-ab6f-5cd2-a046-a0f2fc943e72",
+							"leftValue": "={{ $json.escalate }}",
+							"rightValue": "",
+							"operator": {
+								"type": "boolean",
+								"operation": "true",
+								"singleValue": true
+							}
+						}
+					],
+					"combinator": "and"
+				},
+				"options": {}
+			},
+			"id": "dd53b861-842b-51d9-a6b0-0d52dc7ba929",
+			"name": "Escalate?",
+			"type": "n8n-nodes-base.if",
+			"typeVersion": 2.2,
+			"position": [1760, 40]
 		},
 		{
 			"parameters": {
 				"title": "={{ $json.workflow_name }} failed",
-				"dataFields": {
-					"field": [
-						{
-							"name": "workflow_id",
-							"value": "={{ $json.workflow_id }}"
-						},
-						{
-							"name": "node",
-							"value": "={{ $json.node }}"
-						},
-						{
-							"name": "execution",
-							"value": "={{ $json.execution_id }}"
-						},
-						{
-							"name": "mode",
-							"value": "={{ $json.mode }}"
-						}
-					]
-				},
 				"buttons": {
 					"button": [
 						{
-							"label": "I'm on it",
-							"id": "n8n-ack"
-						},
-						{
-							"label": "Retry",
 							"id": "n8n-retry",
+							"label": "Retry",
 							"style": "primary",
 							"confirm": true,
-							"payload": "={{ JSON.stringify({ execution_id: $json.execution_id, workflow_id: $json.workflow_id, workflow_name: $json.workflow_name }) }}"
+							"payload": "={{ $json.payload }}"
+						},
+						{
+							"id": "n8n-snooze",
+							"label": "Snooze 1 h",
+							"payload": "={{ $json.payload }}"
+						},
+						{
+							"id": "n8n-pause",
+							"label": "Pause workflow",
+							"style": "danger",
+							"confirm": true,
+							"payload": "={{ $json.payload }}"
 						}
 					]
 				},
-				"additionalFields": {
-					"event": "n8n.workflow.failed",
-					"message": "={{ $json.message }}",
-					"priority": "high",
-					"status": "error",
-					"topic": "n8n",
-					"group": "=n8n-{{ $json.workflow_id }}",
-					"url": "={{ $json.link }}",
-					"idempotencyKey": "=n8n-failed-{{ $json.execution_id || $execution.id }}"
-				}
-			},
-			"id": "d25b12dc-c65b-59ae-b6fc-579ce92baeeb",
-			"name": "Send Retry Option Alert",
-			"type": "@getbeepo/n8n-nodes-beepo.beepo",
-			"typeVersion": 1,
-			"position": [928, -96]
-		},
-		{
-			"parameters": {
-				"title": "={{ $json.workflow_name }} failed",
 				"dataFields": {
 					"field": [
 						{
@@ -212,74 +297,268 @@
 							"value": "={{ $json.execution_id }}"
 						},
 						{
-							"name": "mode",
-							"value": "={{ $json.mode }}"
-						}
-					]
-				},
-				"buttons": {
-					"button": [
+							"name": "failures_last_hour",
+							"value": "={{ $json.failures_in_window }}"
+						},
 						{
-							"label": "I'm on it",
-							"id": "n8n-ack"
+							"name": "retry",
+							"value": "={{ $json.retry_hint }}"
 						}
 					]
 				},
 				"additionalFields": {
 					"event": "n8n.workflow.failed",
-					"message": "={{ $json.message }}",
-					"priority": "high",
-					"status": "error",
-					"topic": "n8n",
 					"group": "=n8n-{{ $json.workflow_id }}",
+					"topic": "n8n",
+					"status": "error",
+					"priority": "normal",
+					"message": "={{ $json.message }}",
 					"url": "={{ $json.link }}",
 					"idempotencyKey": "=n8n-failed-{{ $json.execution_id || $execution.id }}"
 				}
 			},
-			"id": "d49a1ede-3d08-5350-bc82-ed895f4dcbf6",
-			"name": "Send Error Alert",
+			"id": "9334a21f-7f81-5460-973b-4cacc5774550",
+			"name": "Alert",
 			"type": "@getbeepo/n8n-nodes-beepo.beepo",
 			"typeVersion": 1,
-			"position": [928, 96]
+			"position": [1980, 140]
+		},
+		{
+			"parameters": {
+				"title": "={{ $json.workflow_name }} failed {{ $json.failures_in_window }} times",
+				"buttons": {
+					"button": [
+						{
+							"id": "n8n-retry",
+							"label": "Retry",
+							"style": "primary",
+							"confirm": true,
+							"payload": "={{ $json.payload }}"
+						},
+						{
+							"id": "n8n-snooze",
+							"label": "Snooze 1 h",
+							"payload": "={{ $json.payload }}"
+						},
+						{
+							"id": "n8n-pause",
+							"label": "Pause workflow",
+							"style": "danger",
+							"confirm": true,
+							"payload": "={{ $json.payload }}"
+						}
+					]
+				},
+				"dataFields": {
+					"field": [
+						{
+							"name": "workflow_id",
+							"value": "={{ $json.workflow_id }}"
+						},
+						{
+							"name": "node",
+							"value": "={{ $json.node }}"
+						},
+						{
+							"name": "execution",
+							"value": "={{ $json.execution_id }}"
+						},
+						{
+							"name": "failures_last_hour",
+							"value": "={{ $json.failures_in_window }}"
+						},
+						{
+							"name": "retry",
+							"value": "={{ $json.retry_hint }}"
+						}
+					]
+				},
+				"additionalFields": {
+					"event": "n8n.workflow.failed",
+					"group": "=n8n-{{ $json.workflow_id }}",
+					"topic": "n8n",
+					"status": "error",
+					"priority": "high",
+					"message": "={{ $json.message }}",
+					"url": "={{ $json.link }}",
+					"idempotencyKey": "=n8n-failed-{{ $json.execution_id || $execution.id }}",
+					"repeatEvery": 10,
+					"repeatMax": 3
+				}
+			},
+			"id": "1f33461f-5f1a-5296-b169-d7f216de7527",
+			"name": "Alert and keep buzzing",
+			"type": "@getbeepo/n8n-nodes-beepo.beepo",
+			"typeVersion": 1,
+			"position": [1980, -60]
 		},
 		{
 			"parameters": {
 				"event": "action",
 				"options": {
-					"buttonIds": "n8n-retry"
+					"buttonIds": "n8n-retry,n8n-snooze,n8n-pause"
 				}
 			},
-			"id": "20e85c37-ef72-5946-8b3a-bb1008aa3e62",
-			"name": "When Retry Button Clicked",
+			"id": "af07dea5-2008-5a5c-8c66-c88ff44356c8",
+			"name": "Button pressed",
 			"type": "@getbeepo/n8n-nodes-beepo.beepoTrigger",
 			"typeVersion": 1,
-			"position": [0, 420],
-			"webhookId": "de9d0c25-196d-55ea-8611-463668f5f015"
+			"position": [0, 640],
+			"webhookId": "0fae0202-fadd-5450-8332-a9bfc13d60a1"
 		},
 		{
 			"parameters": {
 				"assignments": {
 					"assignments": [
 						{
-							"id": "d46b2b59-df9f-51aa-992f-20d221ca9166",
+							"id": "3ac5a8d7-779e-55a9-8891-6a55ca6ded7c",
 							"name": "n8n_api_url",
-							"value": "https://your-n8n.example.com/api/v1",
-							"type": "string"
+							"type": "string",
+							"value": "https://your-n8n.example.com/api/v1"
+						},
+						{
+							"id": "95611a25-2728-58cf-a825-fe96c6a8f083",
+							"name": "retry_workflow_ids",
+							"type": "string",
+							"value": ""
+						},
+						{
+							"id": "68d95de2-5ffd-54f5-bc74-d2370e7968a7",
+							"name": "snooze_minutes",
+							"type": "number",
+							"value": 60
 						}
 					]
 				},
 				"options": {}
 			},
-			"id": "17c77b8a-76bb-5e06-b8f5-e54d75972a57",
-			"name": "Set API URL",
+			"id": "95ebc038-5b04-5624-b3e2-122c5dbf4649",
+			"name": "Button settings",
 			"type": "n8n-nodes-base.set",
 			"typeVersion": 3.4,
-			"position": [220, 420]
+			"position": [220, 640]
+		},
+		{
+			"parameters": {
+				"rules": {
+					"values": [
+						{
+							"conditions": {
+								"options": {
+									"caseSensitive": true,
+									"leftValue": "",
+									"typeValidation": "strict",
+									"version": 2
+								},
+								"conditions": [
+									{
+										"id": "61223097-4b60-5edf-9f3b-39b040bf4e51",
+										"leftValue": "={{ $('Button pressed').first().json.action_id }}",
+										"rightValue": "n8n-retry",
+										"operator": {
+											"type": "string",
+											"operation": "equals"
+										}
+									}
+								],
+								"combinator": "and"
+							},
+							"renameOutput": true,
+							"outputKey": "Retry"
+						},
+						{
+							"conditions": {
+								"options": {
+									"caseSensitive": true,
+									"leftValue": "",
+									"typeValidation": "strict",
+									"version": 2
+								},
+								"conditions": [
+									{
+										"id": "87484cd1-8015-57e1-a0b7-01169f056d46",
+										"leftValue": "={{ $('Button pressed').first().json.action_id }}",
+										"rightValue": "n8n-snooze",
+										"operator": {
+											"type": "string",
+											"operation": "equals"
+										}
+									}
+								],
+								"combinator": "and"
+							},
+							"renameOutput": true,
+							"outputKey": "Snooze"
+						},
+						{
+							"conditions": {
+								"options": {
+									"caseSensitive": true,
+									"leftValue": "",
+									"typeValidation": "strict",
+									"version": 2
+								},
+								"conditions": [
+									{
+										"id": "a1a93722-ecde-5361-8f87-dda5a45eb504",
+										"leftValue": "={{ $('Button pressed').first().json.action_id }}",
+										"rightValue": "n8n-pause",
+										"operator": {
+											"type": "string",
+											"operation": "equals"
+										}
+									}
+								],
+								"combinator": "and"
+							},
+							"renameOutput": true,
+							"outputKey": "Pause"
+						}
+					]
+				},
+				"options": {}
+			},
+			"id": "d83bb45c-c28c-505d-8e6a-43f5c5af453f",
+			"name": "Which button?",
+			"type": "n8n-nodes-base.switch",
+			"typeVersion": 3.2,
+			"position": [440, 640]
+		},
+		{
+			"parameters": {
+				"conditions": {
+					"options": {
+						"caseSensitive": true,
+						"leftValue": "",
+						"typeValidation": "loose",
+						"version": 2
+					},
+					"conditions": [
+						{
+							"id": "cc8e88e4-ca55-570a-9149-2fd1260b6e6b",
+							"leftValue": "={{ String($('Button settings').first().json.retry_workflow_ids).split(',').map((s) => s.trim()).includes(String($('Button pressed').first().json.payload.workflow_id)) }}",
+							"rightValue": "",
+							"operator": {
+								"type": "boolean",
+								"operation": "true",
+								"singleValue": true
+							}
+						}
+					],
+					"combinator": "and"
+				},
+				"options": {}
+			},
+			"id": "02f4e13a-8cdd-5289-9591-b555c71b3382",
+			"name": "On the retry list?",
+			"type": "n8n-nodes-base.if",
+			"typeVersion": 2.2,
+			"position": [660, 480]
 		},
 		{
 			"parameters": {
 				"method": "POST",
-				"url": "={{ $json.n8n_api_url.replace(/\\/+$/, '') }}/executions/{{ $('When Retry Button Clicked').first().json.payload.execution_id }}/retry",
+				"url": "={{ $('Button settings').first().json.n8n_api_url.replace(/\\/+$/, '') }}/executions/{{ $('Button pressed').first().json.payload.execution_id }}/retry",
 				"authentication": "predefinedCredentialType",
 				"nodeCredentialType": "n8nApi",
 				"sendHeaders": true,
@@ -287,7 +566,7 @@
 					"parameters": [
 						{
 							"name": "Idempotency-Key",
-							"value": "=beepo-press-{{ $('When Retry Button Clicked').first().json.id }}"
+							"value": "=beepo-press-{{ $('Button pressed').first().json.id }}"
 						}
 					]
 				},
@@ -296,154 +575,357 @@
 				"jsonBody": "{\n  \"loadWorkflow\": true\n}",
 				"options": {}
 			},
-			"id": "505401eb-70fa-5c33-a260-171a4ebf2c4d",
-			"name": "Post Retry Request",
+			"id": "eddaaa9a-5099-5688-be80-140228c8df8e",
+			"name": "Retry the execution",
 			"type": "n8n-nodes-base.httpRequest",
 			"typeVersion": 4.2,
-			"position": [448, 528],
+			"position": [880, 400],
 			"onError": "continueErrorOutput"
 		},
 		{
 			"parameters": {
-				"title": "={{ $json.status === 'success' ? 'Retry worked: ' : 'Retried: ' }}{{ $('When Retry Button Clicked').first().json.payload.workflow_name }}",
-				"dataFields": {
-					"field": [
-						{
-							"name": "workflow_id",
-							"value": "={{ $('When Retry Button Clicked').first().json.payload.workflow_id }}"
-						},
-						{
-							"name": "execution",
-							"value": "={{ $json.id }}"
-						}
-					]
-				},
+				"title": "={{ $json.status === 'success' ? 'Retry worked: ' : 'Retried: ' }}{{ $('Button pressed').first().json.payload.workflow_name }}",
 				"additionalFields": {
 					"event": "n8n.workflow.retried",
-					"message": "={{ $('When Retry Button Clicked').first().json.user_name }} pressed Retry. New execution {{ $json.id }} ended as **{{ $json.status ?? 'running' }}**.",
-					"status": "={{ $json.status === 'success' ? 'success' : 'info' }}",
+					"group": "=n8n-{{ $('Button pressed').first().json.payload.workflow_id }}",
 					"topic": "n8n",
-					"group": "=n8n-{{ $('When Retry Button Clicked').first().json.payload.workflow_id }}"
+					"status": "={{ $json.status === 'success' ? 'success' : 'info' }}",
+					"message": "={{ $('Button pressed').first().json.user_name }} pressed Retry. New execution {{ $json.id }} ended as **{{ $json.status ?? 'running' }}**."
 				}
 			},
-			"id": "7cb8e7ee-e863-5221-8250-bbaf2692a540",
-			"name": "Log Retry Success",
+			"id": "d531c01e-d8ad-50ae-9be0-cf91331bafa7",
+			"name": "Post the retry",
 			"type": "@getbeepo/n8n-nodes-beepo.beepo",
 			"typeVersion": 1,
-			"position": [704, 448]
+			"position": [1100, 320]
 		},
 		{
 			"parameters": {
-				"title": "=Couldn't retry {{ $('When Retry Button Clicked').first().json.payload.workflow_name }}",
-				"dataFields": {
-					"field": [
-						{
-							"name": "workflow_id",
-							"value": "={{ $('When Retry Button Clicked').first().json.payload.workflow_id }}"
-						}
-					]
-				},
+				"title": "=Not retried: {{ $('Button pressed').first().json.payload.workflow_name }}",
 				"additionalFields": {
-					"event": "n8n.workflow.retry_failed",
-					"message": "={{ $json.error?.message ?? $json.error ?? 'The n8n API refused the retry.' }}",
-					"status": "warning",
+					"event": "n8n.workflow.retry_skipped",
+					"group": "=n8n-{{ $('Button pressed').first().json.payload.workflow_id }}",
 					"topic": "n8n",
-					"group": "=n8n-{{ $('When Retry Button Clicked').first().json.payload.workflow_id }}"
+					"status": "info",
+					"message": "=This workflow isn't on your retry list, so Beepo didn't rerun it. Rerun it in n8n if that's safe, or add its ID ({{ $('Button pressed').first().json.payload.workflow_id }}) to retry_workflow_ids.",
+					"priority": "low"
 				}
 			},
-			"id": "7af1ffb0-d70b-5bce-b820-cea090bc3938",
-			"name": "Log Retry Failure",
+			"id": "0abb1e18-afb5-51b2-bfbd-b08c4e7592b9",
+			"name": "Not on the retry list",
 			"type": "@getbeepo/n8n-nodes-beepo.beepo",
 			"typeVersion": 1,
-			"position": [704, 640]
+			"position": [880, 580]
+		},
+		{
+			"parameters": {
+				"jsCode": "// Remembers the snooze in this workflow's static data; the failure branch reads it.\nconst press = $('Button pressed').first().json;\nconst minutes = Number($('Button settings').first().json.snooze_minutes || 60);\nconst store = $getWorkflowStaticData('global');\nstore.snoozed = store.snoozed ?? {};\nconst until = Date.now() + minutes * 60_000;\nstore.snoozed[String(press.payload.workflow_id)] = until;\nreturn [{ json: { minutes, until: new Date(until).toISOString() } }];"
+			},
+			"id": "3349981a-d1c9-5e9c-abdb-1b93c9bae1c1",
+			"name": "Snooze alerts",
+			"type": "n8n-nodes-base.code",
+			"typeVersion": 2,
+			"position": [660, 680]
+		},
+		{
+			"parameters": {
+				"title": "=Snoozed: {{ $('Button pressed').first().json.payload.workflow_name }}",
+				"additionalFields": {
+					"event": "n8n.workflow.snoozed",
+					"group": "=n8n-{{ $('Button pressed').first().json.payload.workflow_id }}",
+					"topic": "n8n",
+					"status": "info",
+					"message": "={{ $('Button pressed').first().json.user_name }} snoozed its alerts for {{ $json.minutes }} minutes.",
+					"priority": "low"
+				}
+			},
+			"id": "faf79606-cbc5-5235-9521-f331d047fa14",
+			"name": "Snoozed",
+			"type": "@getbeepo/n8n-nodes-beepo.beepo",
+			"typeVersion": 1,
+			"position": [880, 680]
+		},
+		{
+			"parameters": {
+				"method": "POST",
+				"url": "={{ $('Button settings').first().json.n8n_api_url.replace(/\\/+$/, '') }}/workflows/{{ $('Button pressed').first().json.payload.workflow_id }}/deactivate",
+				"authentication": "predefinedCredentialType",
+				"nodeCredentialType": "n8nApi",
+				"options": {}
+			},
+			"id": "4dbfa6e3-8cd1-5dcd-8fdf-bc4eba5653ae",
+			"name": "Pause the workflow",
+			"type": "n8n-nodes-base.httpRequest",
+			"typeVersion": 4.2,
+			"position": [660, 880],
+			"onError": "continueErrorOutput"
+		},
+		{
+			"parameters": {
+				"title": "=Paused: {{ $('Button pressed').first().json.payload.workflow_name }}",
+				"additionalFields": {
+					"event": "n8n.workflow.paused",
+					"group": "=n8n-{{ $('Button pressed').first().json.payload.workflow_id }}",
+					"topic": "n8n",
+					"status": "info",
+					"message": "={{ $('Button pressed').first().json.user_name }} turned this workflow off. Turn it back on in n8n once it's fixed."
+				}
+			},
+			"id": "d3ab9fa7-837d-5dbc-8508-be019e286a8b",
+			"name": "Paused",
+			"type": "@getbeepo/n8n-nodes-beepo.beepo",
+			"typeVersion": 1,
+			"position": [880, 840]
+		},
+		{
+			"parameters": {
+				"title": "=Couldn't {{ $('Button pressed').first().json.action_id === 'n8n-pause' ? 'pause' : 'retry' }} {{ $('Button pressed').first().json.payload.workflow_name }}",
+				"additionalFields": {
+					"event": "n8n.workflow.action_failed",
+					"group": "=n8n-{{ $('Button pressed').first().json.payload.workflow_id }}",
+					"topic": "n8n",
+					"status": "warning",
+					"message": "={{ $json.error?.message ?? $json.error ?? 'The n8n API refused the request.' }}"
+				}
+			},
+			"id": "ee908d76-39ba-552d-9873-e5cbb02c8d08",
+			"name": "n8n refused",
+			"type": "@getbeepo/n8n-nodes-beepo.beepo",
+			"typeVersion": 1,
+			"position": [1100, 760]
 		}
 	],
 	"connections": {
-		"When Workflow Error Occurs": {
+		"Error Trigger": {
 			"main": [
 				[
 					{
-						"node": "Set Retry Parameters",
+						"node": "Settings",
 						"type": "main",
 						"index": 0
 					}
 				]
 			]
 		},
-		"Set Retry Parameters": {
+		"Settings": {
 			"main": [
 				[
 					{
-						"node": "Build Alert Fields",
+						"node": "Read the failure",
 						"type": "main",
 						"index": 0
 					}
 				]
 			]
 		},
-		"Build Alert Fields": {
+		"Read the failure": {
 			"main": [
 				[
 					{
-						"node": "Check Retry Viability",
+						"node": "Snoozed?",
 						"type": "main",
 						"index": 0
 					}
 				]
 			]
 		},
-		"Check Retry Viability": {
+		"Get the failed run": {
 			"main": [
 				[
 					{
-						"node": "Send Retry Option Alert",
+						"node": "Pick the evidence",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Pick the evidence": {
+			"main": [
+				[
+					{
+						"node": "Diagnose with AI",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Diagnose with AI": {
+			"main": [
+				[
+					{
+						"node": "Build the card",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Build the card": {
+			"main": [
+				[
+					{
+						"node": "Escalate?",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Snoozed?": {
+			"main": [
+				[
+					{
+						"node": "Skip while snoozed",
 						"type": "main",
 						"index": 0
 					}
 				],
 				[
 					{
-						"node": "Send Error Alert",
+						"node": "Get the failed run",
 						"type": "main",
 						"index": 0
 					}
 				]
 			]
 		},
-		"When Retry Button Clicked": {
+		"Escalate?": {
 			"main": [
 				[
 					{
-						"node": "Set API URL",
-						"type": "main",
-						"index": 0
-					}
-				]
-			]
-		},
-		"Set API URL": {
-			"main": [
-				[
-					{
-						"node": "Post Retry Request",
-						"type": "main",
-						"index": 0
-					}
-				]
-			]
-		},
-		"Post Retry Request": {
-			"main": [
-				[
-					{
-						"node": "Log Retry Success",
+						"node": "Alert and keep buzzing",
 						"type": "main",
 						"index": 0
 					}
 				],
 				[
 					{
-						"node": "Log Retry Failure",
+						"node": "Alert",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"OpenAI Chat Model": {
+			"ai_languageModel": [
+				[
+					{
+						"node": "Diagnose with AI",
+						"type": "ai_languageModel",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Button pressed": {
+			"main": [
+				[
+					{
+						"node": "Button settings",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Button settings": {
+			"main": [
+				[
+					{
+						"node": "Which button?",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Which button?": {
+			"main": [
+				[
+					{
+						"node": "On the retry list?",
+						"type": "main",
+						"index": 0
+					}
+				],
+				[
+					{
+						"node": "Snooze alerts",
+						"type": "main",
+						"index": 0
+					}
+				],
+				[
+					{
+						"node": "Pause the workflow",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"On the retry list?": {
+			"main": [
+				[
+					{
+						"node": "Retry the execution",
+						"type": "main",
+						"index": 0
+					}
+				],
+				[
+					{
+						"node": "Not on the retry list",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Retry the execution": {
+			"main": [
+				[
+					{
+						"node": "Post the retry",
+						"type": "main",
+						"index": 0
+					}
+				],
+				[
+					{
+						"node": "n8n refused",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Snooze alerts": {
+			"main": [
+				[
+					{
+						"node": "Snoozed",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Pause the workflow": {
+			"main": [
+				[
+					{
+						"node": "Paused",
+						"type": "main",
+						"index": 0
+					}
+				],
+				[
+					{
+						"node": "n8n refused",
 						"type": "main",
 						"index": 0
 					}
@@ -451,10 +933,10 @@
 			]
 		}
 	},
-	"pinData": {},
 	"settings": {
 		"executionOrder": "v1"
 	},
+	"pinData": {},
 	"meta": {
 		"templateCredsSetupCompleted": false
 	},
